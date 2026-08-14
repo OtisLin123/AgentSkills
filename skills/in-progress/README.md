@@ -11,3 +11,5 @@ Skills that are still being developed. They're not ready to ship — expect roug
 - **[setup-ts-deep-modules](./setup-ts-deep-modules/SKILL.md)** — Wire dependency-cruiser into a TypeScript repo so each package is a deep module — implementation hidden in subfolders, reachable only through its entry-point files, tests exercising it through those. User-invoked.
 - **[to-questionnaire](./to-questionnaire/SKILL.md)** — Turn a decision you can't fully answer into a Markdown questionnaire for someone else to fill in async, or over a meeting. It grills you about the send (who it's for, what you need back), not the subject. User-invoked.
 - **[batch-grill-me](./batch-grill-me/SKILL.md)** — Relentless interview that walks the design tree in rounds instead of one question at a time — each round asks the whole frontier of decisions whose prerequisites are already settled, then recomputes from your answers. User-invoked.
+- **[skill-eval](./skill-eval/SKILL.md)** — Snapshot a skill and run its eval cases as one isolated iteration. User-invoked.
+- **[skill-grading](./skill-grading/SKILL.md)** — Score one eval iteration against its rubric, with evidence. User-invoked.

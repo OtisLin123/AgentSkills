@@ -1,0 +1,5 @@
+interface:
+  display_name: "Skill Grading"
+  short_description: "Score one eval iteration against its rubric"
+policy:
+  allow_implicit_invocation: false

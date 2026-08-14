@@ -1,0 +1,5 @@
+interface:
+  display_name: "Skill Eval"
+  short_description: "Snapshot a skill and run its eval cases"
+policy:
+  allow_implicit_invocation: false
