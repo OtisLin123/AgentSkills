@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter UseCase"
+  short_description: "One operation, DTO to entity"

@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter Code Review"
+  short_description: "Review a diff against rule IDs"

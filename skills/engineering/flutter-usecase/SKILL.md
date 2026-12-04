@@ -1,43 +1,50 @@
 ---
 name: flutter-usecase
-description: Create a Flutter UseCase that maps repository DTOs to domain entities via Either branches. Use when adding one business operation or DTO-to-entity mapping for a feature.
+description: Create a Flutter UseCase that maps repository DTOs to domain entities via Either branches, with its Left/Right tests, per the flutter-architecture rulebook. Use when adding one business operation or a DTO-to-entity mapping for a feature.
 ---
 
 # Create Flutter UseCase
 
-One atomic domain operation: call a repository **seam**, map DTO → entity, return `Either<ApiFailure<T>, Entities>`.
+One operation: call a repository **seam**, map DTO → entity, and return `Either<ApiFailure<XxxApiError>, Entity>`.
 
-## Reference
-
-* [get_sample_list_usecase.dart](https://github.com/OtisLin123/FlutterSample/blob/main/lib/feature/sample/domain/usecase/get_sample_list_usecase.dart)
-* Entities: [domain/entities/](https://github.com/OtisLin123/FlutterSample/tree/main/lib/feature/sample/domain/entities)
-* Enums: [domain/enum/](https://github.com/OtisLin123/FlutterSample/tree/main/lib/feature/sample/domain/enum)
+Run `/flutter-architecture` first. This skill implements its section 9 (UseCase, Either) and section 3 (imports, including the cross-feature procedure R-XF).
 
 ```
-lib/feature/<name>/domain/
-  usecase/xxx_usecase.dart
-  entities/xxx_entities.dart
-  enum/                    # when wire values need codes
+lib/feature/<feature>/domain/            # or lib/domain/<concept>/ once shared (R-XF)
+  usecase/<name>_usecase.dart
+  entities/<name>_entities.dart
+  enum/<name>_enum.dart                  # when wire strings are categories
+test/feature/<feature>/domain/usecase/<name>_usecase_test.dart
 ```
 
 ## Steps
 
-### 1. UseCase + entity
-`domain/usecase/xxx_usecase.dart` + entity under **`domain/entities/`**. Return `Either<ApiFailure<T>, YourEntities>`. Entities may serialize if state does.
+### 1. Place it
 
-**Done when:** call signature returns Either of entities; paths analyze.
+The feature is the domain concept (`news`), not the screen. Entities and UseCases go in that feature's `domain/`, shared by all its modules. If the UseCase needs another feature's entity or UseCase, apply R-XF yourself: first try the feature's own entity, then move the shared piece to `lib/domain/<concept>/`.
 
-### 2. Constructor DI
-Inject the **repository interface** only. Concrete remote/mock stay at the composition root.
+**Done when:** the path is decided and no feature-to-feature import is needed.
 
-**Done when:** constructor depends only on abstractions.
+### 2. Entity and enums
 
-### 3. Wire enums (when DTO strings are categories)
-Enhanced enum with `.code` + `fromStr` (fail closed on unknown). Map wire values through the enum.
+The entity goes under `domain/entities/`. Wire strings that are categories go through an enhanced enum with `.code` and `fromStr` that fails closed on unknown values (R-UC-2).
 
-**Done when:** no raw string routing for those fields (or step N/A).
+**Done when:** no raw string routing remains for those fields.
 
-### 4. Either branches
-After repository calls: `isLeft` / `isRight`. Left → `Either.left` (null-safe `defaultFailure` as in sample). Right → bind payload with null check, then DTO → entity.
+### 3. UseCase
 
-**Done when:** success and failure paths covered without force-unwrap on Either sides.
+The constructor injects repository **interfaces** only (R-LAYER-3). `call(...)` awaits the repository and then:
+
+* Left → `Either.left(result.left ?? const ApiFailure(httpError: HttpApiError.unknown, error: XxxApiError.unknown))`, **unchanged**. No error translation (R-UC-3).
+* Right → bind the value and null-check it (no `!`). A null value is a malformed response: return `Either.left(const ApiFailure(httpError: HttpApiError.parse, error: XxxApiError.unknown))`. Otherwise map DTO → entity.
+
+**Done when:** both paths compile without `!` or `.fold()`.
+
+### 4. Tests
+
+Write a **fake** of the repository interface (`FakeXxxRepository implements IXxxRepository`) at `test/repository/fake_<name>_repository.dart`, so BLoC, View, and Page tests can reuse it. It can be told to return Left or Right, and counts its calls. Never use the app's mock repository, which only returns Right (R-TEST-2). Cover:
+
+* Right → the entity mapping is correct field by field (enums included).
+* Left → the same `ApiFailure` comes back.
+
+**Done when:** `flutter test` passes for this file.

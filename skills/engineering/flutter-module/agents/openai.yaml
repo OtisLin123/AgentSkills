@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter Module"
+  short_description: "View and Controller on a BLoC"

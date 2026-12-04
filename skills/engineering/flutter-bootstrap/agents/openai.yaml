@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter Bootstrap"
+  short_description: "Scaffold the Flutter app shell"

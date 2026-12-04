@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter BLoC"
+  short_description: "Completer contract and plain state"

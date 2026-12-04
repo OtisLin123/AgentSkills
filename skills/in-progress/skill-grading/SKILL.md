@@ -61,4 +61,25 @@ pass: X/Y
 
 `A/B` and `X/Y` count only `script` and `judge`. If the previous iteration has `grading.md`, add one line with both totals.
 
-**Done when:** `grading.md` matches that shape, every scored check has evidence, and the user has the path plus `X/Y`.
+**Done when:** `grading.md` matches that shape and every scored check has evidence.
+
+### 4. Append to history
+
+`evals/test/` is not tracked, so the lasting record is `<skill>/evals/history.md`, which **is** tracked. Create it with a `# <skill> eval history` heading if missing, then append one block per grading run (never rewrite earlier blocks):
+
+```markdown
+## iteration-N — YYYY-MM-DD
+
+model: <from meta.md> · harness: <from meta.md>
+total: X/Y (previous: P/Q)
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| <case-id> | A/B | <ids, comma-separated, or —> |
+
+notes: <one line: what changed in the skill since the previous iteration, if known>
+```
+
+If the same iteration is graded again, replace only that iteration's block.
+
+**Done when:** `history.md` has this iteration's block, and the user has the `grading.md` path plus `X/Y` and the change from the previous total.

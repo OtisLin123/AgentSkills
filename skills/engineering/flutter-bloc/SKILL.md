@@ -1,45 +1,60 @@
 ---
 name: flutter-bloc
-description: Create a Flutter BLoC with Completer contract and plain state. Use when adding feature BLoC/events/state, LoadStatus-driven UI state, or unit-testing BLoC handlers.
+description: Create a Flutter BLoC (events with the Completer contract, plain final state, handlers) and its tests per the flutter-architecture rulebook — for a module or for a Page that holds state. Use when adding BLoC/events/state, LoadStatus-driven state, or unit-testing BLoC handlers.
 ---
 
 # Create Flutter BLoC
 
-Add presentation state for one feature: **plain state** + **Completer contract** for awaitable work. Constructor-inject UseCases.
+State for one module, or for a Page that owns shared state: **plain state** + the **Completer contract** for async work. UseCases are constructor-injected.
 
-## Reference
+Run `/flutter-architecture` first. This skill implements its section 7 (BLoC, events, state).
 
-* Sample: [presentation/bloc/](https://github.com/OtisLin123/FlutterSample/tree/main/lib/feature/sample/presentation/bloc)
-* Path: `lib/feature/<name>/presentation/bloc/`
-* **Plain state:** one concrete class + `LoadStatus` (`lib/app/domain/core/load_status.dart`); no Equatable / `props`; no Loading/Success subclass tree
-* **Completer contract:** async events carry `Completer<Either<DomainError, void>> onDone`; complete `right`/`left` in the handler
+```
+lib/feature/<feature>/presentation/<module>/bloc/   # module BLoC
+lib/page/<page>/bloc/                               # Page BLoC (shared state such as selectedId)
+  <name>_bloc.dart, <name>_event.dart, <name>_state.dart
+test/<same path>/<name>_bloc_test.dart
+```
 
 ## Steps
 
-### 1. Events (`xxx_event.dart`)
-Intent-shaped events. Async ones the Controller awaits use:
+### 1. Events (`<name>_event.dart`)
+
+Name events after intents. **Every event whose handler awaits** carries the Completer, whether or not anyone awaits it (R-BLOC-1):
 
 ```dart
-final Completer<Either<DomainError, void>> onDone;
+final Completer<Either<XxxApiError, void>> onDone;
 ```
 
-Sync local events (e.g. counter +/-) omit Completer.
+The success side is `void`; data never travels through the Completer (R-BLOC-2). Sync events (toggle, counter ±) carry no Completer.
 
-**Done when:** every async event exposes `onDone`; file analyzes.
+**Done when:** every async event has `onDone` and the file analyzes.
 
-### 2. State (`xxx_state.dart`)
-Single class: fields + `copyWith()`; `toJson`/`fromJson` when the project serializes state (match sample). Prefer `LoadStatus` for load lifecycle.
+### 2. State (`<name>_state.dart`)
 
-**Done when:** plain state analyzes with required copy/serialization.
+One concrete class with `copyWith`: no subclass tree, no Equatable, no `props` (R-STATE-1). All fields `final` (R-STATE-2). Add `LoadStatus` only when there is async loading (R-STATE-3). A nullable field that must be clearable gets a clearing `copyWith` (for example a `String? Function()?` parameter) (R-STATE-4). Derived flags are getters (R-STATE-5).
 
-### 3. BLoC (`xxx_bloc.dart`)
-Constructor-inject UseCases. `on<Event>` handlers. Async path: emit in-progress → UseCase → **Either branches** (`isLeft` / `isRight`) → complete `onDone` → emit succeed/failed.
+**Done when:** state analyzes with `copyWith`.
+
+### 3. BLoC (`<name>_bloc.dart`)
+
+The constructor takes UseCases only (R-LAYER-2) plus an optional initial state, so View tests can seed it. Async handler order (R-BLOC-3):
+
+emit `inProgress` → call UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` (with data) or `failed`.
+
+Things the screen keeps showing go in state. One-off effects (navigation, dialog, snackbar) are left to whoever awaits `onDone` (R-BLOC-4).
 
 **Done when:** success and failure both update state and complete `onDone`.
 
 ### 4. Tests
-`test/feature/<name>/presentation/bloc/xxx_bloc_test.dart`
 
-Fake at the repository (or UseCase) **seam**. Cover success (right + `LoadStatus.succeed`) and failure (left + `LoadStatus.failed`) by awaiting Completers. Plain `test()` is enough; `bloc_test` optional.
+Use a fake at the UseCase or repository seam (reuse `test/repository/fake_<name>_repository.dart` from `/flutter-usecase`). Await the Completers:
 
-**Done when:** `flutter test` passes for these tests.
+* success → `onDone` is Right and state is `succeed` with data
+* failure → `onDone` is Left and state is `failed`
+
+Plain `test()` is enough; `bloc_test` is optional.
+
+**Done when:** `flutter test` passes for this file.
+
+Next: `/flutter-module` builds the View and Controller on top of a module BLoC; `/flutter-page` uses a Page BLoC.

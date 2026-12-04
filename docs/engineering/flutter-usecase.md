@@ -12,12 +12,12 @@ npx skills update flutter-usecase
 
 ## What it does
 
-`flutter-usecase` adds one domain operation: repository **seam** in, entities out via **Either branches**. Presentation never sees DTOs or concrete repositories.
+`flutter-usecase` adds one domain operation: repository **seam** in, entities out, via **Either branches**. It passes API errors through untranslated, and it writes Left/Right tests against a configurable fake, never the app's mock.
 
 ## When to reach for it
 
-Type `/flutter-usecase`, or the agent reaches for it when defining a business transaction or DTO→entity mapping. Neighbours: [flutter-repository](https://aihero.dev/skills-flutter-repository), [flutter-bloc](https://aihero.dev/skills-flutter-bloc).
+Type `/flutter-usecase`, or the agent reaches for it when defining a business operation or a DTO → entity mapping. Neighbours: [flutter-repository](https://aihero.dev/skills-flutter-repository) below, [flutter-bloc](https://aihero.dev/skills-flutter-bloc) above.
 
 ## Where it fits
 
-**Chain step** mid-feature. Map: [ask-matt](https://aihero.dev/skills-ask-matt).
+**Chain step** mid-feature: [flutter-repository](https://aihero.dev/skills-flutter-repository) → [flutter-usecase](https://aihero.dev/skills-flutter-usecase) → [flutter-bloc](https://aihero.dev/skills-flutter-bloc) → [flutter-module](https://aihero.dev/skills-flutter-module) → [flutter-page](https://aihero.dev/skills-flutter-page) → [flutter-code-review](https://aihero.dev/skills-flutter-code-review). Map: [ask-matt](https://aihero.dev/skills-ask-matt).

@@ -1,51 +1,58 @@
 ---
 name: flutter-repository
-description: Create a Flutter repository seam (DTO, interface, mock, remote). Use when adding an API or data source, a mock for tests/offline, or a domain API error converter. Requires lib/service — /flutter-bootstrap if missing.
+description: Create a Flutter repository seam (DTO, interface, mock, remote, error enum and converter) per the flutter-architecture rulebook. Use when adding an API or data source, a mock for offline/demo runs, or a domain API error converter. Requires lib/service — /flutter-bootstrap if missing.
 ---
 
 # Create Flutter Repository
 
-Data **seam**: DTO + `I…Repository` + mock + remote. Domain sees `Either<ApiFailure<T>, Dto>` only.
+The data **seam**: DTO + `I…Repository` + mock + remote. Everything above it sees only `Either<ApiFailure<XxxApiError>, Dto>`.
 
-Needs `ApiService` / `ApiFailure` (`/flutter-bootstrap` if missing).
-
-## Reference
-
-* Sample: [lib/repository/](https://github.com/OtisLin123/FlutterSample/tree/main/lib/repository)
-* Naming: `*_dto.dart`, `i_*_repository.dart`
-* Local vs remote: **swap implementations** at the composition root — separate classes, not a mode flag on remote
+Run `/flutter-architecture` first. This skill implements its section 9 (Repository, Errors, Either) and section 3 (imports). Needs `ApiService` / `ApiFailure` (`/flutter-bootstrap` if missing).
 
 ```
-lib/repository/
-  domain/model/xxx_dto.dart
-  i_xxx_repository.dart
-  xxx_mock_repository.dart
-  xxx_repository.dart
+lib/repository/                          # global, organised by API/data source (R-REPO-1)
+  domain/model/<name>_dto.dart
+  i_<name>_repository.dart
+  <name>_mock_repository.dart
+  <name>_repository.dart
+lib/service/domain/enum/<name>_api_error.dart                  # R-ERR-1
+lib/service/domain/usecase/<name>_api_error_convert_usecase.dart
 ```
 
 ## Steps
 
-### 1. DTO (`domain/model/xxx_dto.dart`)
-JSON fields → members; `fromJson` / `toJson` / `copyWith`.
+### 1. DTO (`domain/model/<name>_dto.dart`)
 
-**Done when:** DTO maps the API payload shape.
+Map JSON fields to members, with `fromJson`, `toJson`, and `copyWith`. Optional payload fields are nullable.
 
-### 2. Interface (`i_xxx_repository.dart`)
-Abstract ops returning `Either<ApiFailure<T>, YourDto>` (`T` = domain error enum).
+**Done when:** the DTO matches the API payload shape.
 
-**Done when:** interface analyzes with Either returns.
+### 2. Error enum and converter
 
-### 3. Mock (`xxx_mock_repository.dart`)
-Implements interface; `Either.right` mock data (optional delay).
+One enum per file, `<Name>ApiError`, holding the codes this API can return, plus `unknown`. The converter implements the shell's `IApiErrorConvertUsecase<<Name>ApiError>` (`convert(ApiErrorPayload payload)`) and maps codes to the enum, falling back to `unknown`. Skip this step for a purely local source.
 
-**Done when:** mock satisfies the interface offline.
+**Done when:** the enum and converter exist (or the step is N/A).
 
-### 4. Error converter (when remote uses `ApiService`)
-`xxx_api_error_convert_usecase.dart` implementing `IApiErrorConvertUsecase<T>` (codes → `T`, `message`, `unknownError`).
+### 3. Interface (`i_<name>_repository.dart`)
 
-**Done when:** converter exists for that error domain (or N/A for pure local).
+Abstract operations returning `Either<ApiFailure<<Name>ApiError>, Dto>` (R-REPO-2). A list operation returns a list of DTOs; a single-item operation returns one.
 
-### 5. Remote (`xxx_repository.dart`)
-Call `ApiService` with the converter. Constructing `ApiService` / converter **inside** remote is fine (implementation detail). Unpack with **Either branches** (`isLeft` / `isRight`); map to DTO or `ApiFailure`.
+**Done when:** the interface analyzes.
 
-**Done when:** remote returns Either of DTO or failure; mock remains a separate type.
+### 4. Mock (`<name>_mock_repository.dart`)
+
+Implements the interface and returns `Either.right` sample data (`Either.left` with `notFound` for an unknown id). No `Timer`/`Future.delayed`: a pending timer fails widget tests that boot the app with mock dependencies. It exists for `USE_MOCK` runs, not for tests: tests use configurable fakes (R-TEST-2), written by `/flutter-usecase`.
+
+**Done when:** the mock satisfies the interface offline.
+
+### 5. Remote (`<name>_repository.dart`)
+
+Calls `ApiService` with the converter. Constructing `ApiService` and the converter inside the remote is fine. Branch with `isLeft` / `isRight`, never `.fold()`, and never `!` (R-EITHER-1, R-EITHER-2). Mock and remote are separate classes with no mode flag (R-REPO-3).
+
+**Done when:** the remote returns an Either of DTO or failure.
+
+### 6. Register
+
+In `lib/app/app_dependencies.dart`, expose the repository as its **interface** and choose mock or remote from `USE_MOCK`. This is the only file that imports either implementation (R-DEP-2, R-COMP-1).
+
+**Done when:** no other file imports `<name>_repository.dart` or `<name>_mock_repository.dart`.

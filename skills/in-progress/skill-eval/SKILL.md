@@ -17,7 +17,7 @@ Stop with `missing cases.md` unless `<skill>/evals/cases.md` exists and has at l
 
 A case is a `##` id with:
 
-- `fixture:` — a directory to copy, or a starting-state sentence
+- `fixture:` — a directory to copy (a relative path resolves from the skill directory, e.g. `evals/fixtures/shell`), or a starting-state sentence
 - `prompt:` — the user message, verbatim
 - `allowed_skills:` — default: the target only
 - `related:` — skills to snapshot; default: `allowed_skills` minus the target
@@ -34,7 +34,7 @@ If `evals/.gitignore` is missing, write it with `test/`.
 
 Copy into the iteration:
 
-- Target `SKILL.md` and every sibling file it links, excluding `evals/`
+- Target `SKILL.md` and every sibling file it links, excluding `evals/` (grader-only files such as `evals/acceptance/` must never reach the case)
 - Each related skill under its full name: `<name>/SKILL.md` and its sibling reference files, excluding `evals/`
 
 Write `meta.md`: date, harness, model if known, target path, related names, case ids.

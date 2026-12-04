@@ -65,24 +65,25 @@ Two model-invoked references that run *beneath* the other skills — each the si
 
 ## Flutter
 
-Canonical: [FlutterSample](https://github.com/OtisLin123/FlutterSample). Shared language: **shell**, **composition root**, **seam**, **Completer contract**, **plain state**, **intent**, **Either branches**.
+One rulebook: **`/flutter-architecture`** (`ARCHITECTURE.md`, numbered rules). Every Flutter skill follows it; review and eval grading cite its rule IDs. Shared language: **feature** (a domain concept), **module** (View + Controller + BLoC, knows nothing of where it is placed), **Page** (route entry that composes and **coordinates** modules), **page factory**, **Completer contract**, **plain state**, **AppNavigator**.
 
 ### Greenfield / no shell
 
-1. **`/flutter-bootstrap`** — run-once **shell** (`app` + `service` + router as composition root + splash). Stops when navigable.
-2. Then the feature vertical.
+1. **`/flutter-bootstrap`** — run-once **shell**: app, service, router (TabBar shell, `AppNavigator`, `ResultHolder`), `app_dependencies`, `AppLayout`, splash Page.
+2. Then the feature chain.
 
-Skip bootstrap if `lib/app`, `lib/service`, and `lib/router` already exist.
+Skip bootstrap if `lib/app`, `lib/service`, `lib/router`, and `lib/page` already exist.
 
-### Feature vertical
+### Feature chain
 
-Bottom-up or by missing layer:
+Bottom-up, or start at the missing layer:
 
-1. **`/flutter-repository`** — data **seam** (DTO, interface, mock, remote).
-2. **`/flutter-usecase`** — one op; DTO → entity; **Either branches**.
-3. **`/flutter-bloc`** — **Completer contract** + **plain state**.
-4. **`/flutter-create-page`** — **intent** via Controller; rebuild via `BlocBuilder(bloc: controller.bloc)`.
-5. **`/flutter-code-review`** — architecture + security gate (prefer over `/code-review` for Flutter layering).
+1. **`/flutter-repository`** — data **seam** (DTO, interface, mock, remote, error enum).
+2. **`/flutter-usecase`** — one operation; DTO → entity; **Either branches**; Left/Right tests.
+3. **`/flutter-bloc`** — **Completer contract** + **plain state**, for a module or a Page holding shared state.
+4. **`/flutter-module`** — View + Controller: intents in through the Controller, outputs out through callbacks; never navigates.
+5. **`/flutter-page`** — compose and **coordinate** modules: factory, lifecycle, wide/narrow, master-detail drill-down, `AppNavigator` destination, results that survive system back.
+6. **`/flutter-code-review`** — review the diff against the rulebook's rule IDs (prefer over `/code-review` for Flutter).
 
 ## Standalone
 

@@ -12,12 +12,12 @@ npx skills update flutter-code-review
 
 ## What it does
 
-`flutter-code-review` gates Flutter diffs on FlutterSample **architecture** (intent, plain state, Completer contract, composition root) and **security**. Flat checklist; fail on applicable violations.
+`flutter-code-review` gates a Flutter diff against [flutter-architecture](https://aihero.dev/skills-flutter-architecture). It classifies each changed file by role, checks every applicable rule by ID (script rules with the rulebook's `check_rules.py`, judge rules by reading), applies the security rules, and runs analyze and tests. It owns no checklist of its own, so it cannot drift from the rulebook.
 
 ## When to reach for it
 
-Type `/flutter-code-review`, or the agent reaches for it before merge on Flutter layering work. Prefer over generic [code-review](https://aihero.dev/skills-code-review) for these conventions.
+Type `/flutter-code-review`, or the agent reaches for it before merging Flutter work. Prefer it over generic [code-review](https://aihero.dev/skills-code-review) for this architecture.
 
 ## Where it fits
 
-**Reach-for-it-anytime gate** after a feature vertical. Map: [ask-matt](https://aihero.dev/skills-ask-matt).
+**Gate** at the end of a feature: [flutter-repository](https://aihero.dev/skills-flutter-repository) → [flutter-usecase](https://aihero.dev/skills-flutter-usecase) → [flutter-bloc](https://aihero.dev/skills-flutter-bloc) → [flutter-module](https://aihero.dev/skills-flutter-module) → [flutter-page](https://aihero.dev/skills-flutter-page) → [flutter-code-review](https://aihero.dev/skills-flutter-code-review). Map: [ask-matt](https://aihero.dev/skills-ask-matt).

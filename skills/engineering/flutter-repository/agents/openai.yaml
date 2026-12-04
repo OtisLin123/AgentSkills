@@ -1,0 +1,3 @@
+interface:
+  display_name: "Flutter Repository"
+  short_description: "DTO, interface, mock, remote seam"
