@@ -3,7 +3,7 @@
 Script checks run the two helpers from the skill directory against `case-<id>/`:
 
 - `python3 scripts/check_rules.py <case-dir>`: one line per (script) rule, with evidence.
-- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (A1–A14).
+- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (A1–A15).
 
 A check that groups several rule IDs passes only when every listed rule is `PASS` or `N/A`.
 
@@ -121,6 +121,10 @@ pass: run_acceptance A13 — narrow back: 100 ms into the pop animation the leav
 grader: script
 pass: run_acceptance A14 — tapping 「完成」 while a save is in flight never loses it: once the save completes and the edit page is gone, the detail shows the new title
 
+### A15
+grader: script
+pass: run_acceptance A15 — a system back while a save is in flight does not leave the edit page; once the save completes, back leaves and the detail shows the new title
+
 ### J-MODULES
 grader: judge
 pass: list and detail are separate modules, each passing the one-sentence test (R-MOD-1); they never reference each other (R-MOD-2)
@@ -135,7 +139,7 @@ pass: `/news` and `/news/:id` are one ShellRoute Page that handles route-id chan
 
 ### J-RESULT
 grader: judge
-pass: the edit page returns a typed PageResult through `AppNavigator` with a `ResultHolder`, writes the holder when the result changes, has a declared back value, uses no `PopScope`, and its close method goes to the parent when there is nothing to pop (R-NAV-5, R-NAV-7, R-NAV-8); an exit that depends on module state is a module output disabled while the intent is in flight (R-PAGE-7); it is on the root navigator (R-NAV-4)
+pass: the edit page returns a typed PageResult through `AppNavigator` with a `ResultHolder`, writes the holder when the result changes, has a declared back value, uses no `PopScope` to return a result, and its close method goes to the parent when there is nothing to pop (R-NAV-5, R-NAV-7, R-NAV-8); while a save is in flight the edit module disables Done and blocks back with `PopScope(canPop: !isSaving)`, the only `PopScope`, with no wait-only BLoC event (R-PAGE-7, R-NAV-8); any import of the edit Page from the News Page is its `model/` only (R-DEP-1); it is on the root navigator (R-NAV-4)
 
 ### J-EFFECTS
 grader: judge

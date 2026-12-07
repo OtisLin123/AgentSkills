@@ -52,7 +52,7 @@ A plain class (R-CTRL-1). It takes the BLoC through its constructor and exposes 
 * Render each `LoadStatus` and the empty state explicitly.
 * Gestures call Controller methods or output callbacks, nothing else. No router calls (R-VIEW-6). Never call `init()` or `dispose()` (R-VIEW-2).
 * After awaiting a Controller result, module-local feedback (a snackbar) is allowed; check `context.mounted` first (R-VIEW-7).
-* A control that leaves the Page but must wait for this module's work (Done next to Save) lives in this View as an output callback (`onDone`), disabled while the intent is in flight (R-PAGE-7).
+* While this module's write is in flight (a save), the user cannot leave: a control that leaves the Page (Done next to Save) is an output callback (`onDone`) disabled while saving, and the View wraps its content in `PopScope(canPop: !state.isSaving)` to block back and iOS swipe-back too (R-PAGE-7). That is the only `PopScope` allowed (R-NAV-8). Don't add a BLoC event that only waits.
 * Arrangement-only responsiveness uses `AppLayout` (R-VIEW-8).
 * Every label, button, hint, snackbar, and placeholder is `context.tr('<feature>.<module>.<meaning>')`, never a literal or a `static const` holding one (R-I18N-1). Add each key to **both** `assets/i18n/en.json` and `assets/i18n/zh_TW.json` (R-I18N-2). Error and status enums from state become keys in the View with a `switch`; state never holds display text (R-I18N-3).
 

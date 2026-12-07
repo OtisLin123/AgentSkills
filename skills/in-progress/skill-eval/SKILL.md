@@ -30,7 +30,7 @@ When authoring cases, write them like [CASES.md](CASES.md).
 
 Create `<skill>/evals/test/iteration-N/` (`N` = highest existing + 1, or 1).
 
-If `evals/.gitignore` is missing, write it with `test/`.
+If `evals/.gitignore` is missing, write it with `/test/` (anchored, so a fixture's own `test/` folder is still tracked).
 
 Copy into the iteration:
 

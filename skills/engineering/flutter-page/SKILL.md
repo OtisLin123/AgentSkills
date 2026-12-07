@@ -57,9 +57,9 @@ Skip this step for a static Page (nothing to construct): its route builder build
 * A `StatefulWidget` used **only for lifecycle**, with no `setState` (R-PAGE-5). Its constructor takes `AppDependencies` and PageData (and `child` for a shell).
 * `late final c = XxxPageFactory.create(widget.deps)`. In `initState`, call `init()` on every Controller. In `dispose`, call `dispose()` on every Controller (R-PAGE-4, R-PAGE-6).
 * `build` composes the module Views, passing Controllers and output callbacks. Coordination goes in small Page methods: `_onNewsSelected(id)` → Page Controller updates state → `detailController.load(id)` (R-PAGE-2).
-* A Page that returns a result writes its current PageResult into the holder **every time it changes**. On an explicit action (save, select, done) it leaves through its `AppNavigator` close method, `AppNavigator.closeXxx(context, result)` (R-NAV-5). It never overrides the back button and never uses `PopScope` (R-NAV-8).
+* A Page that returns a result writes its current PageResult into the holder **every time it changes**. On an explicit action (save, select, done) it leaves through its `AppNavigator` close method, `AppNavigator.closeXxx(context, result)` (R-NAV-5). The Page itself never overrides the back button or uses `PopScope` (R-NAV-8).
 * Only the Page calls `AppNavigator`; Views and Controllers never navigate (R-NAV-5).
-* An exit that depends on a module's state (Done while a save runs) is not a Page AppBar button. The module View owns it as an output callback (`onDone`) and disables it while the intent is in flight; the Page's handler only closes (R-PAGE-7). The Page never reads module state to decide whether it may leave.
+* No leaving while a save runs (R-PAGE-7). The module View owns this, because it owns the state: Done is a View output (`onDone`), disabled while saving, and the View wraps its content in `PopScope(canPop: !state.isSaving)` so back and iOS swipe-back are blocked too. This is the one allowed `PopScope`, and it carries no result (R-NAV-8). The Page's `onDone` handler only closes. The Page never reads module state, and nothing adds a BLoC event that only waits.
 * Page text (AppBar title, the action buttons the Page owns) is `context.tr('<page>.<meaning>')`, with the key in both string tables (R-I18N-1, R-I18N-2).
 
 **Done when:** the Page holds no business logic, and every Controller it creates is disposed.
@@ -95,7 +95,7 @@ static void closeNewsEdit(BuildContext context, NewsEditPageResult result) {
 
 A shell Page's drill-down methods (`showNewsDetail(context, newsId: id)`) take the route id directly; it is not PageData (R-NAV-6).
 
-A system back or swipe pops with `null`, and the holder recovers the exact result (R-NAV-7).
+A system back or swipe pops with `null`, and the holder recovers the exact result (R-NAV-7). The caller imports the target Page's `model/` for the PageResult type; that is the one import from another Page allowed (R-DEP-1).
 
 **Done when:** callers never write `push<T>` and never receive `null`.
 
@@ -105,7 +105,7 @@ Build `AppDependencies` with fake repositories, then pump the real app, `App(dep
 
 * For a Page with a wide/narrow branch: set the surface size (or force `AppLayout`) and assert which module Views appear in each layout.
 * For each coordination: trigger a module output (tap a list item) and assert the other module's effect (detail shows that item; narrow navigates to the child route).
-* For a Page that returns a result: leave by the explicit action **and** by system back (`tester.binding.handlePopRoute()`), and assert the caller receives the exact PageResult both times.
+* For a Page that returns a result: open it from the test by calling `AppNavigator.openXxx(tester.element(find.byType(CallerPage)), …)` and keep the Future, even when the caller is a shell Page. Leave by the explicit action **and** by system back (`tester.binding.handlePopRoute()`), and assert that Future's exact PageResult both times. When a save can be in flight, hold it in the fake repository (a `Completer`), try Done and system back during it and assert the Page is still there, then release it, leave, and assert the saved result.
 
 **Done when:** `flutter test` passes for this file.
 

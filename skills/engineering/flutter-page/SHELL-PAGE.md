@@ -130,10 +130,16 @@ class _NewsPageState extends State<NewsPage> {
     _wasWide = wide;
 
     return NewsPageScope(
-      buildList: (context) => _listView(),              // narrow child routes
+      buildList: (context) => Scaffold(                 // narrow child routes: each has its own AppBar
+        appBar: AppBar(title: Text(context.tr('news.title'))),
+        body: _listView(),
+      ),
       buildDetail: (context) => RouteExitListener(
         onExit: _onDetailRouteExit,
-        child: _detailView(),
+        child: Scaffold(                                // back arrow comes from the child Navigator
+          appBar: AppBar(title: Text(context.tr('news.detailTitle'))),
+          body: _detailView(),
+        ),
       ),
       child: Stack(fit: StackFit.expand, children: [
         Offstage(                                       // child Navigator stays mounted in wide (R-NAV-1):
@@ -141,10 +147,13 @@ class _NewsPageState extends State<NewsPage> {
           child: TickerMode(enabled: !wide, child: widget.child),
         ),
         if (wide)
-          Row(children: [
-            Expanded(child: _listView()),
-            Expanded(child: _detailView()),
-          ]),
+          Scaffold(                                     // wide: one AppBar over both panes
+            appBar: AppBar(title: Text(context.tr('news.title'))),
+            body: Row(children: [
+              Expanded(child: _listView()),
+              Expanded(child: _detailView()),
+            ]),
+          ),
       ]),
     );
   }
@@ -156,7 +165,7 @@ class _NewsPageState extends State<NewsPage> {
 }
 ```
 
-`AppNavigator.showNewsList(context)` and `AppNavigator.showNewsDetail(context, newsId: id)` are static methods wrapping `AppGoRouter.go(context, AppRoutePath.news)` and `AppGoRouter.go(context, AppRoutePath.newsDetail(id))`. They take the route id directly; a shell Page has no PageData (R-NAV-6). Note R-CTRL-9: `_select` passes `id` on rather than reading `c.page.selectedId` back, because the getter shows the new value only after the Page BLoC has handled the event. The later reads (`didUpdateWidget`, `_onLayoutChanged`, `_onDetailRouteExit`) run in later callbacks. `bool? _wasWide` is the one mutable field a Page may keep (R-LOCAL-1). `RouteExitListener` comes from the shell (`lib/router/route_exit_listener.dart`); its `onExit` runs when the route's content is disposed, which is after the exit transition, never during it.
+`AppNavigator.showNewsList(context)` and `AppNavigator.showNewsDetail(context, newsId: id)` are static methods wrapping `AppGoRouter.go(context, AppRoutePath.news)` and `AppGoRouter.go(context, AppRoutePath.newsDetail(id))`. They take the route id directly; a shell Page has no PageData (R-NAV-6). Note R-CTRL-9: `_select` passes `id` on rather than reading `c.page.selectedId` back, because the getter shows the new value only after the Page BLoC has handled the event. The later reads (`didUpdateWidget`, `_onLayoutChanged`, `_onDetailRouteExit`) run in later callbacks. `bool? _wasWide` is the one mutable field a Page may keep (R-LOCAL-1). **AppBars.** Each narrow child route's builder returns its own `Scaffold` with an `AppBar`, so the AppBar slides with its route and the child Navigator adds the back arrow on the detail. Wide has one `Scaffold` and AppBar over both panes. The shell Page itself never wraps `widget.child` in a Scaffold: an outer AppBar would stay put during the drill-down and show no back arrow. The module Views stay Scaffold-free: a module knows nothing about where it is placed (section 1). `RouteExitListener` comes from the shell (`lib/router/route_exit_listener.dart`); its `onExit` runs when the route's content is disposed, which is after the exit transition, never during it.
 
 ## Checks
 

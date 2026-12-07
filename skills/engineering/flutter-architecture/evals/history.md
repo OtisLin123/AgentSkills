@@ -110,3 +110,45 @@ Gaps the agent reported:
 - flutter-page step 7's "assert the exact result" can only be checked indirectly when the caller is a shell Page.
 
 Also unverified: a possible ordering race between `finish()` and `onSaved` (see grading.md).
+
+## rubric change — 2026-12-07 (iteration-5 gaps, no new run)
+
+Fixed the 5 gaps from iteration-5 and the 完成 race. The flow is now: you can't leave while a save is running.
+- R-PAGE-7 is rewritten. While a save is in flight, Done is disabled, and back, Android back and iOS swipe-back are blocked. The edit module's View owns both, with `PopScope(canPop: !state.isSaving)`. The result is known before the route pops. There's no wait-only BLoC event, and no ordering for the 完成 path to get right. An API timeout unblocks a save that never answers.
+- R-NAV-8 allows only that `PopScope`, and it carries no result.
+- R-DEP-1: a Page may import another Page's `model/` (PageData, PageResult). The checker allows it, and other files of another Page still fail.
+- SHELL-PAGE: each narrow child route has its own Scaffold and AppBar, and wide has one over both panes.
+- flutter-page step 7 and the §12 test table: call `AppNavigator.openXxx` from the test and assert the Future's exact result. When a save can be in flight, check that Done and back are blocked, then that the saved result comes back.
+- Found while doing this: `evals/.gitignore` had `test/`, which also hid `fixtures/shell/test/`. Those 9 fixture tests and helpers were never committed. It is now `/test/`.
+
+An earlier draft of this change let you leave at once, with `ResultHolder.track` / `settled` waiting for the save. It was dropped in favour of blocking, which is simpler and easier to predict.
+
+The case prompt now says 完成, back and swipe wait for the save to finish. Acceptance adds A15, and J-RESULT checks the `PopScope`. The rubric goes to 36 checks.
+
+Re-scored: iteration-5 fails A15, because back during a save leaves the page at once and the detail keeps the old title. It also fails J-RESULT (no `PopScope`, a wait-only event), so it scores 34/36. Validation:
+- A15 fails on iteration-5 at "leaving is blocked".
+- A copy of iteration-5 with `PopScope(canPop: !busy)` in the edit View, and `finish()` removed from Done, passes all 42 checker rules and A1–A15.
+- A first version of A15 checked after a single 500 ms pump. A page that had already popped was still in the tree then, so the check passed by accident. It now pumps 10 frames.
+
+## iteration-6 — 2026-12-07
+
+model: claude-opus-5-5 · harness: claude-code (desktop), general-purpose subagent
+total: 36/36 (previous: 35/35; 34/36 when iteration-5 is re-scored with A15)
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| news | 36/36 | — |
+
+notes: the iteration-5 fixes held.
+- The edit View blocks leaving while saving: `PopScope(canPop: !state.isSaving)` and Done disabled. There's no wait-only event or tracking.
+- Each narrow child route has its own AppBar.
+- The PageResult tests use the exact result on every exit, including a save in flight (Done, back and swipe blocked).
+- 96 of the agent's own tests pass. The checker passed on its first run.
+
+Gaps the agent reported:
+- An indeterminate spinner during a held save makes `pumpAndSettle` time out. The agent showed a static 「儲存中…」 instead. Nothing in the skills says so.
+- R-PAGE-7 relies on an order it doesn't state: `onDone` completes → the View's `onSaved` writes the holder → only then does the rebuild flip `canPop`.
+- It's unclear whether an output callback after an await (`onSaved`) needs a `context.mounted` check. Adding one could drop the result.
+- SHELL-PAGE doesn't say the `ShellRoute` goes inside the existing News `StatefulShellBranch`.
+- `showNewsList` / `showNewsDetail` return `void`, but R-NAV-6 says `Future<void>`.
+- flutter-module doesn't say how to build a seeded BLoC for View tests.

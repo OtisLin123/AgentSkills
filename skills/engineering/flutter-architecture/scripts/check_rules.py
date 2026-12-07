@@ -357,8 +357,9 @@ def run_checks(p: Project) -> dict[str, Result]:
             bad = None
             if src.startswith("lib/page/"):
                 own = "/".join(src.split("/")[:3]) + "/"
-                if tgt.startswith("lib/page/") and not tgt.startswith(own):
-                    bad = "page imports another page"
+                if tgt.startswith("lib/page/") and not tgt.startswith(own) \
+                        and not re.match(r"^lib/page/[^/]+/model/", tgt):
+                    bad = "page imports another page (only its model/ PageData / PageResult)"
                 elif is_repo_impl(tgt):
                     bad = "page imports a repository implementation"
                 elif tgt.startswith("lib/router/") and tgt not in ("lib/router/app_navigator.dart", "lib/router/result_holder.dart", "lib/router/route_exit_listener.dart"):

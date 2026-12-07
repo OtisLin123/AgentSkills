@@ -352,4 +352,36 @@ void main() {
     expect(detailShows('Busy 1'), findsOneWidget,
         reason: 'the save completed, so the caller must reload');
   });
+
+  testWidgets('A15 Back is blocked while a save is in flight, then returns it',
+      (t) async {
+    final r = await boot(t, size: narrow);
+    await tapAndSettle(t, item('1'));
+    await tapAndSettle(t, find.text('編輯'));
+    final field = find.byKey(const Key('news-edit-title'));
+    await t.enterText(field, 'Back 1');
+
+    final gate = Completer<void>();
+    r.holdUpdate = gate;
+    await t.tap(find.text('儲存'));
+    await t.pump();
+    await t.pump();
+    // System back (Android back; iOS swipe goes through the same PopScope).
+    await t.binding.handlePopRoute();
+    // Frame by frame: pumpAndSettle would never settle with the spinner.
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(field, findsOneWidget,
+        reason: 'leaving is blocked while the save runs (R-PAGE-7)');
+
+    gate.complete();
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(field, findsNothing, reason: 'back works once the save finished');
+    expect(t.takeException(), isNull);
+    expect(detailShows('Back 1'), findsOneWidget,
+        reason: 'the save finished before leaving, so the caller must reload');
+  });
 }
