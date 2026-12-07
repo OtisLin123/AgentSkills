@@ -32,7 +32,8 @@ It prints `PASS` / `FAIL` / `N/A` for every (script) rule, with `file:line` evid
 Read the changed code against each applicable **(judge)** rule's wording and examples. Pay particular attention to:
 
 * module scope, using the one-sentence test (R-MOD-1)
-* Page coordination and lifecycle (R-PAGE-1 – R-PAGE-6)
+* Page coordination and lifecycle (R-PAGE-1 – R-PAGE-7), including exits that could drop work in flight
+* reading a Controller getter right after its intent (R-CTRL-9)
 * navigation shape and result handling (R-NAV-1 – R-NAV-10)
 * persistent display vs one-off effects (R-BLOC-4)
 * display text only in widgets; state carries enums (R-I18N-3)

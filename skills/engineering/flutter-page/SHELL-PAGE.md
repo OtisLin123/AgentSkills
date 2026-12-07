@@ -20,17 +20,21 @@ ShellRoute(
   routes: [
     GoRoute(
       path: AppRoutePath.news,
-      builder: (context, s) => NewsPageScope.of(context).buildList(context),
+      pageBuilder: (context, s) => GoRouterPage.noTransition(s,
+        Builder(builder: (context) => NewsPageScope.of(context).buildList(context))),
       routes: [
         GoRoute(
           path: ':id',
-          builder: (context, s) => NewsPageScope.of(context).buildDetail(context),
+          pageBuilder: (context, s) => GoRouterPage.material(s,   // native push, iOS swipe-back
+            Builder(builder: (context) => NewsPageScope.of(context).buildDetail(context))),
         ),
       ],
     ),
   ],
 )
 ```
+
+Routes use the shell's `GoRouterPage` (`lib/router/go_router_page.dart`) like every other route: `noTransition` for the list (the shell root) and `material` for the detail. The `Builder` makes the scope lookup run inside the route's own subtree, so a new set of builders from the Page reaches an already-built route.
 
 The builder re-runs on every navigation inside the shell. It builds only the widget; Controllers come from the factory, called once in `State` (R-COMP-2).
 
@@ -152,7 +156,7 @@ class _NewsPageState extends State<NewsPage> {
 }
 ```
 
-`AppNavigator.showNewsList(context)` and `AppNavigator.showNewsDetail(context, newsId: id)` are static methods wrapping `AppGoRouter.go(context, AppRoutePath.news)` and `AppGoRouter.go(context, AppRoutePath.newsDetail(id))`. They take the route id directly; a shell Page has no PageData (R-NAV-6). `RouteExitListener` comes from the shell (`lib/router/route_exit_listener.dart`); its `onExit` runs when the route's content is disposed, which is after the exit transition, never during it.
+`AppNavigator.showNewsList(context)` and `AppNavigator.showNewsDetail(context, newsId: id)` are static methods wrapping `AppGoRouter.go(context, AppRoutePath.news)` and `AppGoRouter.go(context, AppRoutePath.newsDetail(id))`. They take the route id directly; a shell Page has no PageData (R-NAV-6). Note R-CTRL-9: `_select` passes `id` on rather than reading `c.page.selectedId` back, because the getter shows the new value only after the Page BLoC has handled the event. The later reads (`didUpdateWidget`, `_onLayoutChanged`, `_onDetailRouteExit`) run in later callbacks. `bool? _wasWide` is the one mutable field a Page may keep (R-LOCAL-1). `RouteExitListener` comes from the shell (`lib/router/route_exit_listener.dart`); its `onExit` runs when the route's content is disposed, which is after the exit transition, never during it.
 
 ## Checks
 

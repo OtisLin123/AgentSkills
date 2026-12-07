@@ -52,6 +52,7 @@ A plain class (R-CTRL-1). It takes the BLoC through its constructor and exposes 
 * Render each `LoadStatus` and the empty state explicitly.
 * Gestures call Controller methods or output callbacks, nothing else. No router calls (R-VIEW-6). Never call `init()` or `dispose()` (R-VIEW-2).
 * After awaiting a Controller result, module-local feedback (a snackbar) is allowed; check `context.mounted` first (R-VIEW-7).
+* A control that leaves the Page but must wait for this module's work (Done next to Save) lives in this View as an output callback (`onDone`), disabled while the intent is in flight (R-PAGE-7).
 * Arrangement-only responsiveness uses `AppLayout` (R-VIEW-8).
 * Every label, button, hint, snackbar, and placeholder is `context.tr('<feature>.<module>.<meaning>')`, never a literal or a `static const` holding one (R-I18N-1). Add each key to **both** `assets/i18n/en.json` and `assets/i18n/zh_TW.json` (R-I18N-2). Error and status enums from state become keys in the View with a `switch`; state never holds display text (R-I18N-3).
 
@@ -67,7 +68,7 @@ Local UI state (`setState`, `ValueNotifier`, `TextEditingController`, `FocusNode
 
 ### 5. View tests
 
-Pump the View inside `localizedApp(view, locale: …)` from `test/helpers/localized_app.dart`, then `pumpAndSettle` so the string tables load. Find text by its translated value in that locale.
+Pump the View inside `localizedApp(view, locale: …)` from `test/helpers/localized_app.dart`, then `pump()` once more so the string tables load. Use `pumpAndSettle` only for states without an indeterminate spinner: a `CircularProgressIndicator` animates forever, so `pumpAndSettle` times out. Find text by its translated value in that locale.
 
 * Seed the BLoC with each state (`inProgress`, `failed`, `succeed` with data, empty) and assert what renders.
 * Use a fake Controller (`class FakeXxxController implements XxxController`) that records calls. Tap each control and assert the right method or callback was invoked, with the right arguments.

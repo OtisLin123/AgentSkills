@@ -2,6 +2,8 @@
 // never sees this file. They drive the app only through the contract in the
 // case prompt: AppDependencies(newsRepository:), INewsRepository, NewsDto,
 // and the Keys / visible texts listed there.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_either/flutter_either.dart';
@@ -23,6 +25,9 @@ class FakeNewsRepository implements INewsRepository {
   int getCalls = 0;
   int updateCalls = 0;
   int failListTimes = 0;
+
+  /// When set, updateNews waits for it: a save that is still in flight.
+  Completer<void>? holdUpdate;
 
   ApiFailure<NewsApiError> _failure() => const ApiFailure(
       httpError: HttpApiError.unknown, error: NewsApiError.unknown);
@@ -48,6 +53,8 @@ class FakeNewsRepository implements INewsRepository {
   Future<Either<ApiFailure<NewsApiError>, NewsDto>> updateNews(
       NewsDto news) async {
     updateCalls++;
+    final hold = holdUpdate;
+    if (hold != null) await hold.future;
     store[news.id] = news;
     return Either.right(news);
   }
@@ -317,5 +324,32 @@ void main() {
     await resize(t, wide);
     expect(find.text('請選擇一則新聞'), findsOneWidget,
         reason: 'the selection is cleared once the detail has left');
+  });
+
+  testWidgets('A14 Done while a save is in flight does not lose the save',
+      (t) async {
+    final r = await boot(t, size: narrow);
+    await tapAndSettle(t, item('1'));
+    await tapAndSettle(t, find.text('編輯'));
+    final field = find.byKey(const Key('news-edit-title'));
+    await t.enterText(field, 'Busy 1');
+
+    final gate = Completer<void>();
+    r.holdUpdate = gate;
+    await t.tap(find.text('儲存'));
+    await t.pump();
+    await t.tap(find.text('完成'), warnIfMissed: false);
+    await t.pump();
+
+    gate.complete();
+    await t.pumpAndSettle();
+    if (field.evaluate().isNotEmpty) {
+      // Done was disabled during the save: leave now that it finished.
+      await tapAndSettle(t, find.text('完成'));
+    }
+    expect(field, findsNothing);
+    expect(t.takeException(), isNull);
+    expect(detailShows('Busy 1'), findsOneWidget,
+        reason: 'the save completed, so the caller must reload');
   });
 }

@@ -69,3 +69,44 @@ New gaps the agent reported:
 - SHELL-PAGE shows `builder:`, but the shell uses `pageBuilder`.
 - One event for list retry and reload is enough.
 - The Page and module key conventions overlap.
+
+## rubric change — 2026-12-04 (iteration-4 gaps, no new run)
+
+Fixed the 8 gaps from iteration-4:
+- R-LOCAL-1 and R-PAGE-5 allow the shell's `_wasWide`.
+- New R-CTRL-9: getters lag intents.
+- R-CTRL-3: intents may share one load event.
+- R-NAV-5: a close method goes to the parent when there is nothing to pop. The shell's `AppGoRouter.canPop` is added, and the fixture and bootstrap are updated.
+- New R-PAGE-7: an exit that depends on module state is a module output, disabled while the intent is in flight.
+- SHELL-PAGE uses `pageBuilder` with `GoRouterPage` plus a `Builder`.
+- flutter-module: no `pumpAndSettle` while a spinner shows.
+- §12: segment count separates Page keys from module keys.
+
+The case prompt gains the in-flight Done requirement, and acceptance adds A14. The rubric goes to 35 checks.
+
+Re-scored: iteration-4 fails A14 (Done during a save left with `unchanged`, so the detail kept the old title), so 34/35. Validation: a copy of iteration-4 with Done moved into the edit module and disabled while saving passes all 42 checker rules and A1–A14.
+
+## iteration-5 — 2026-12-04
+
+model: claude-opus-5-5 · harness: claude-code (desktop), general-purpose subagent
+total: 35/35 (previous: 34/34; 34/35 when iteration-4 is re-scored with A14)
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| news | 35/35 | — |
+
+notes: the 8 iteration-4 fixes held.
+- 完成 became a module output, disabled while saving (R-PAGE-7).
+- The close method falls back to `/news` when nothing can be popped.
+- `_select` passes the id on rather than reading the getter back (R-CTRL-9).
+- The fake has `holdUpdate`.
+- 91 of the agent's own tests pass.
+
+Gaps the agent reported:
+- A Page can't import another Page's PageResult type (R-DEP-1); it only compiles because the type is inferred.
+- R-PAGE-7 says only "disabled". The agent also made the handler wait for the save, with an event that only waits; R-BLOC-3 has no shape for that.
+- A back or swipe during a save still returns `unchanged`, because R-NAV-8 forbids blocking back.
+- SHELL-PAGE doesn't say where the narrow child routes' AppBar lives.
+- flutter-page step 7's "assert the exact result" can only be checked indirectly when the caller is a shell Page.
+
+Also unverified: a possible ordering race between `finish()` and `onSaved` (see grading.md).

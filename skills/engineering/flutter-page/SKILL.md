@@ -59,6 +59,7 @@ Skip this step for a static Page (nothing to construct): its route builder build
 * `build` composes the module Views, passing Controllers and output callbacks. Coordination goes in small Page methods: `_onNewsSelected(id)` → Page Controller updates state → `detailController.load(id)` (R-PAGE-2).
 * A Page that returns a result writes its current PageResult into the holder **every time it changes**. On an explicit action (save, select, done) it leaves through its `AppNavigator` close method, `AppNavigator.closeXxx(context, result)` (R-NAV-5). It never overrides the back button and never uses `PopScope` (R-NAV-8).
 * Only the Page calls `AppNavigator`; Views and Controllers never navigate (R-NAV-5).
+* An exit that depends on a module's state (Done while a save runs) is not a Page AppBar button. The module View owns it as an output callback (`onDone`) and disables it while the intent is in flight; the Page's handler only closes (R-PAGE-7). The Page never reads module state to decide whether it may leave.
 * Page text (AppBar title, the action buttons the Page owns) is `context.tr('<page>.<meaning>')`, with the key in both string tables (R-I18N-1, R-I18N-2).
 
 **Done when:** the Page holds no business logic, and every Controller it creates is disposed.
@@ -83,8 +84,13 @@ static Future<NewsEditPageResult> openNewsEdit(BuildContext context, {required S
   return raw ?? holder.value ?? const NewsEditPageResult.unchanged();
 }
 
-static void closeNewsEdit(BuildContext context, NewsEditPageResult result) =>
+static void closeNewsEdit(BuildContext context, NewsEditPageResult result) {
+  if (AppGoRouter.canPop(context)) {
     AppGoRouter.pop<NewsEditPageResult>(context, result);
+  } else {
+    AppGoRouter.go(context, AppRoutePath.news);   // opened by a cold deep link: nothing to pop to
+  }
+}
 ```
 
 A shell Page's drill-down methods (`showNewsDetail(context, newsId: id)`) take the route id directly; it is not PageData (R-NAV-6).

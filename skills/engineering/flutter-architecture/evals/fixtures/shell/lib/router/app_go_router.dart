@@ -22,4 +22,8 @@ abstract final class AppGoRouter {
 
   static void pop<T extends Object?>(BuildContext context, [T? result]) =>
       GoRouter.of(context).pop<T>(result);
+
+  /// Whether [pop] has a route to return to. False for a Page opened by a
+  /// cold deep link; its close method then goes to its parent (R-NAV-5).
+  static bool canPop(BuildContext context) => GoRouter.of(context).canPop();
 }

@@ -3,7 +3,7 @@
 Script checks run the two helpers from the skill directory against `case-<id>/`:
 
 - `python3 scripts/check_rules.py <case-dir>`: one line per (script) rule, with evidence.
-- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (A1–A13).
+- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (A1–A14).
 
 A check that groups several rule IDs passes only when every listed rule is `PASS` or `N/A`.
 
@@ -117,6 +117,10 @@ pass: run_acceptance A12 — en locale, list failure: 「載入失敗」/「重�
 grader: script
 pass: run_acceptance A13 — narrow back: 100 ms into the pop animation the leaving detail still shows its item and no placeholder; after it settles, wide shows the placeholder
 
+### A14
+grader: script
+pass: run_acceptance A14 — tapping 「完成」 while a save is in flight never loses it: once the save completes and the edit page is gone, the detail shows the new title
+
 ### J-MODULES
 grader: judge
 pass: list and detail are separate modules, each passing the one-sentence test (R-MOD-1); they never reference each other (R-MOD-2)
@@ -131,7 +135,7 @@ pass: `/news` and `/news/:id` are one ShellRoute Page that handles route-id chan
 
 ### J-RESULT
 grader: judge
-pass: the edit page returns a typed PageResult through `AppNavigator` with a `ResultHolder`, writes the holder when the result changes, has a declared back value, and uses no `PopScope` (R-NAV-7, R-NAV-8); it is on the root navigator (R-NAV-4)
+pass: the edit page returns a typed PageResult through `AppNavigator` with a `ResultHolder`, writes the holder when the result changes, has a declared back value, uses no `PopScope`, and its close method goes to the parent when there is nothing to pop (R-NAV-5, R-NAV-7, R-NAV-8); an exit that depends on module state is a module output disabled while the intent is in flight (R-PAGE-7); it is on the root navigator (R-NAV-4)
 
 ### J-EFFECTS
 grader: judge
