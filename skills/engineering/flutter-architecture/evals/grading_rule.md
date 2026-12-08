@@ -3,7 +3,7 @@
 Script checks run the two helpers from the skill directory against `case-<id>/`:
 
 - `python3 scripts/check_rules.py <case-dir>`: one line per (script) rule, with evidence.
-- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (A1–A15).
+- `evals/run_acceptance.sh <case-dir>`: copies `evals/acceptance/<case-id>/` into the case as `test/_acceptance/`, runs it, and prints one `PASS`/`FAIL` line per acceptance test (`A1`, `A2`, … numbered per case).
 
 A check that groups several rule IDs passes only when every listed rule is `PASS` or `N/A`.
 
@@ -156,3 +156,87 @@ pass: `NewsApiError` and its converter in `lib/service/domain/` (R-ERR-2); UseCa
 grader: judge
 reference: reference/test/, ARCHITECTURE.md section 12
 pass: every required test in the section 12 table exists (UseCase, BLoC, View, Page Controller, Page with every way of leaving and the exact `openNewsEdit` result) (R-TEST-1); doubles are fakes that can return Left, never the app's mock, and fake Controllers `implements` the real one (R-TEST-2); no golden tests (R-TEST-3)
+
+## news-filter
+
+The script checks are the same as `news`: S-DEPS, S-LAYERS, S-EFFECTS, S-INJECT, S-LOCAL, S-I18N, S-DATA, S-ANALYZE, S-OWN-TESTS, with the same pass conditions.
+
+### A1
+grader: script
+pass: run_acceptance A1 — narrow: all news and 「共 7 則」 at first (one query: all, no keyword); filter bar above the list
+
+### A2
+grader: script
+pass: run_acceptance A2 — wide: filter bar left of the list, side by side
+
+### A3
+grader: script
+pass: run_acceptance A3 — a category queries at once with its code and updates the list and count; 全部 queries with no category
+
+### A4
+grader: script
+pass: run_acceptance A4 — typing alone does not query; 搜尋 applies the keyword; a later category keeps the last searched keyword, not unsearched text
+
+### A5
+grader: script
+pass: run_acceptance A5 — 清除篩選 queries all with no keyword, empties the field, and the keyword stays cleared
+
+### A6
+grader: script
+pass: run_acceptance A6 — no match shows 「沒有符合的新聞」 and 「共 0 則」
+
+### A7
+grader: script
+pass: run_acceptance A7 — a failure shows 「載入失敗」 and no count; 「重試」 repeats the same category and keyword
+
+### A8
+grader: script
+pass: run_acceptance A8 — narrow ↔ wide keeps the category, the searched keyword, the typed text and the results, with no query
+
+### A9
+grader: script
+pass: run_acceptance A9 — a slow older query that returns last does not replace the newer result or count
+
+### A10
+grader: script
+pass: run_acceptance A10 — en locale, list, empty and failure states: none of the zh_TW contract texts or 「共 N 則」 appear, and no Text shows a raw key
+
+### J-LAYOUT
+grader: judge
+reference: reference/lib/
+pass: files sit where the reference puts files of the same role; each module folder has one View, one Controller and one `bloc/` (R-LAY-1, R-LAY-2)
+
+### J-MODULES
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_list/, sample_edit/ (leaf text field)
+pass: the filter bar and the list are separate modules, each passing the one-sentence test, never referencing each other (R-MOD-1, R-MOD-2); the filter bar reports changes through output callbacks and the list takes its query through a Controller input method (R-VIEW-3, R-CTRL-6); the keyword field is a leaf widget that forwards each change, and the typed text lives in the filter BLoC so it survives a resize (R-LOCAL-2, R-LOCAL-3)
+
+### J-CTRL
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart, sample_detail/sample_detail_controller.dart
+pass: plain-class Controllers taking BLoC and converter; the list's query is fire-and-forget or returns `ActionResult`; category and keyword edits are sync; retry repeats the query kept in state; no getter read back right after its own intent (R-CTRL-1 – R-CTRL-7)
+
+### J-BLOC
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_detail/bloc/sample_detail_bloc.dart
+pass: event names, `onDone` on async events, handler order, one state class with `copyWith`, `LoadStatus` only where it loads (R-BLOC-1 – R-BLOC-3, R-STATE-1, R-STATE-2); dialogs and navigation never in state (R-BLOC-4). How the list drops a stale response is not a rule yet (A9 checks the behaviour); record whether it follows the reference detail BLoC, which ignores a response for an id that is no longer selected
+
+### J-PAGE
+grader: judge
+reference: reference/lib/page/sample/sample_page.dart, sample_page_controller.dart, sample_page_factory.dart
+pass: `NewsPageController` holds both module Controllers, turns a filter change into a list query, brings the result count back to the filter bar, and covers init/dispose; the Page widget only passes Controllers and callbacks (R-PAGE-1, R-PAGE-2); the count reaches the filter bar without a state listener (R-VIEW-2, R-BLOC-4); `create` function, top-level factory, created once (R-PAGE-4, R-PAGE-5, R-COMP-2, R-COMP-3)
+
+### J-RESP
+grader: judge
+reference: reference/lib/page/sample/sample_page.dart (wide `Row`)
+pass: the Page arranges the same two modules as a Row (wide) or a Column (narrow) from `AppLayout` only (R-RESP-1); resizing keeps one Page instance and its Controllers, so nothing is refetched (R-RESP-2, R-PAGE-5). Note: R-RESP-2's "branch only when the layouts place different modules" does not cover a Page that arranges the same modules differently; grade on the reason (the Controllers survive), and record the gap
+
+### J-ERRORS
+grader: judge
+reference: reference/lib/repository/, reference/lib/feature/sample/domain/usecase/, reference/lib/service/domain/usecase/sample_api_error_convert_usecase.dart
+pass: `NewsApiError` and its converter in `lib/service/domain/` (R-ERR-2); the UseCase passes `ApiFailure` through unchanged and maps DTO → entity, with the category as an enhanced enum (R-ERR-1, R-UC-1, R-UC-2); layers not skipped (R-LAYER-2 – R-LAYER-4); Views never see an error enum (R-I18N-3); mock vs remote chosen only in `app_dependencies.dart` (R-REPO-1, R-REPO-2, R-COMP-1)
+
+### J-TESTS
+grader: judge
+reference: reference/test/, ARCHITECTURE.md section 12
+pass: UseCase, BLoC (including the stale-response case), View tests for both modules, a Page Controller test for the filter → list → count flow, and Page tests for wide and narrow (R-TEST-1); doubles are fakes, never the mock (R-TEST-2); no golden tests (R-TEST-3)

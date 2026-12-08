@@ -2,16 +2,25 @@
 # Copy the grader-owned acceptance tests into a case project, run them, and
 # print one PASS/FAIL line per test (A1, A2, ...). Exit 1 if any test fails.
 #
-# Usage: evals/run_acceptance.sh <case-dir>
+# Usage: evals/run_acceptance.sh <case-dir> [case-id]
+# The case id defaults to the directory name without its `case-` prefix
+# (case-news-filter -> news-filter); its tests live in acceptance/<case-id>/.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-case_dir="$(cd "${1:?usage: run_acceptance.sh <case-dir>}" && pwd)"
+case_dir="$(cd "${1:?usage: run_acceptance.sh <case-dir> [case-id]}" && pwd)"
+case_id="${2:-$(basename "$case_dir")}"
+case_id="${case_id#case-}"
+src="$here/acceptance/$case_id"
+if [ ! -d "$src" ]; then
+  echo "FAIL  acceptance: no tests for case '$case_id' in $src"
+  exit 1
+fi
 dest="$case_dir/test/_acceptance"
 
 rm -rf "$dest"
 mkdir -p "$dest"
-cp "$here"/acceptance/*.dart "$dest"/
+cp "$src"/*.dart "$dest"/
 
 cd "$case_dir"
 log="$(mktemp)"

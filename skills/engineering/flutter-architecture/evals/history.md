@@ -206,3 +206,15 @@ Gaps the agent reported:
 - flutter-page says to copy SamplePage's layout "as is", but its AppBar has sample-only actions.
 
 Decision (user, 2026-12-08): how a Page reports a save it stays on (a dialog, a SnackBar) is the Page's choice. R-FLOW-1 now says so; the SnackBar in iteration-7 is fine.
+
+## new case — 2026-12-08 (news-filter, no run yet)
+
+The news case is nearly the reference's sample feature, so iteration-7's 34/34 mostly shows that agents copy. `news-filter` asks for what the reference does not show: two modules whose data flows both ways (the filter bar's conditions → the list's query; the list's result count → the filter bar), a query kept in state for retry, a slow older response that must not replace a newer one, and a Page that arranges the same two modules as a Row (wide) or a Column (narrow). The user chose this case over pagination and form validation, and chose not to put the filter in the URL.
+- Same fixture as `news`. Acceptance tests now live per case (`acceptance/news/`, `acceptance/news-filter/`); `run_acceptance.sh` picks the folder from the `case-<id>` directory name.
+- Acceptance A1–A10; rubric 27 checks (the 9 script checks, A1–A10, 8 judge checks). J-RESP and J-BLOC record two places the rulebook does not cover yet: R-RESP-2 only speaks of layouts with different modules, and no rule says how a list drops a stale response.
+
+Validation:
+- A reference-style solution passes analyze, its own 42 tests, the checker 10/10, and A1–A10. It was kept out of the repo. Its shapes: the Page Controller awaits `list.load(query)` and then copies `list.resultCount` into the filter bar; the list BLoC keeps the query in state and ignores a response whose query is no longer current, like the reference detail BLoC.
+- Mutants: no stale-response check fails A9; searching with the typed keyword fails A4 and A8; clear not emptying the field fails A5; a count after failure fails A7; a hard-coded 搜尋 fails A10; re-querying on resize fails A1, A4, A8 and A9; retry with a different query fails A7.
+- The solution needed things the reference does not show: sync intents that return the new query (R-CTRL-4 says `void`, R-CTRL-7 forbids reading it back), a leaf text field that follows an outside change (清除篩選), a query value class, a Page Controller without a BLoC. These are candidates for the rulebook after the first run.
+- A1 now uses a 400×1200 narrow size and counts built items even when off screen, so a tall filter bar does not fail it; A10 sets `Locale('en', 'US')` explicitly.
