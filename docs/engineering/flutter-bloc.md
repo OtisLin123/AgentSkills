@@ -12,7 +12,7 @@ npx skills update flutter-bloc
 
 ## What it does
 
-`flutter-bloc` adds state with **plain state** (one class, `final` fields, `LoadStatus` only when there is async loading) and the **Completer contract**: every async event carries `onDone`, so a Controller can await the outcome while data stays in state. The same skill serves a module's BLoC and a Page's BLoC.
+`flutter-bloc` adds state with **plain state** (one class, `final` fields, `LoadStatus` only when there is async loading) and the **Completer contract**: every async event carries `onDone`, so a Controller can await the outcome while data stays in state. The same skill serves a module's BLoC and a Page's BLoC; it copies the closest BLoC in the reference app.
 
 ## When to reach for it
 

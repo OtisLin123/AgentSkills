@@ -12,7 +12,7 @@ npx skills update flutter-module
 
 ## What it does
 
-`flutter-module` builds a **module**: a `StatelessWidget` View plus its Controller on top of a BLoC, with View tests. A module does one independently operable job and never knows where it is placed. Intents come in through Controller methods, outputs leave through View callbacks, and it never navigates. Every label it shows comes from the string tables through `context.tr`, never a literal. That is what lets the same list module sit alone on a phone and beside a detail module on a tablet.
+`flutter-module` builds a **module**: a `StatelessWidget` View plus its Controller on top of a BLoC, with View tests. A module does one independently operable job and never knows where it is placed. Intents come in through Controller methods, outputs leave through View callbacks, and it never navigates. Every label it shows comes from the string tables through `'key'.tr(context)`, never a literal. A save shows a Loading dialog, awaits, then reports out, exactly as the reference app's edit module does. That is what lets the same list module sit alone on a phone and beside a detail module on a tablet.
 
 ## When to reach for it
 

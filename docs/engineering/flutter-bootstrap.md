@@ -12,7 +12,7 @@ npx skills update flutter-bootstrap
 
 ## What it does
 
-`flutter-bootstrap` scaffolds the Flutter **shell** every later skill lands in: app, service, router (TabBar shell, `AppNavigator`, `ResultHolder`, `RouteExitListener`), `app_dependencies` for mock vs remote, the single `AppLayout` breakpoint, `en` and `zh_TW` string tables read through `context.tr`, and `lib/page` with a splash Page. It runs once, then hands off to the feature chain.
+`flutter-bootstrap` scaffolds the Flutter **shell** every later skill lands in: app, service, router (TabBar shell, `AppNavigator`, `ResultHolder`, `RouteExitListener`), `app_dependencies` for mock vs remote, the single `AppLayout` breakpoint, `en_US` and `zh_TW` string tables read through `'key'.tr(context)`, shared dialogs, test helpers, and `lib/page` with a splash Page. It ports that shell from the [flutter-architecture](https://aihero.dev/skills-flutter-architecture) reference app and only renames the package, so every later skill finds the names and signatures it copies. It runs once, then hands off to the feature chain.
 
 ## When to reach for it
 

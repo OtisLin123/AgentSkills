@@ -11,7 +11,7 @@ A gate on the changed files: every applicable rule in the rulebook either holds 
 
 ### 1. Scope
 
-Get the diff (base commit, branch, or PR the user names, otherwise the working tree against `main`). List the changed Dart files and classify each by role from its path (ARCHITECTURE.md section 2): View, Controller, leaf widget, BLoC/event/state, UseCase/entity, repository, Page, page factory, router/AppNavigator, `app_dependencies`, test.
+Get the diff (base commit, branch, or PR the user names, otherwise the working tree against `main`). List the changed Dart files and classify each by role from its path, using the "Where to look" table (ARCHITECTURE.md section 1): View, Controller, leaf widget, BLoC/event/state, UseCase/entity, repository, Page, Page Controller, page factory, PageData/PageResultData, router/AppNavigator, `app_dependencies`, test. Open the reference file for each role: judge rules are checked against it.
 
 **Done when:** every changed file has a role.
 
@@ -32,11 +32,12 @@ It prints `PASS` / `FAIL` / `N/A` for every (script) rule, with `file:line` evid
 Read the changed code against each applicable **(judge)** rule's wording and examples. Pay particular attention to:
 
 * module scope, using the one-sentence test (R-MOD-1)
-* Page coordination and lifecycle (R-PAGE-1 – R-PAGE-7), including exits that could drop work in flight
-* reading a Controller getter right after its intent (R-CTRL-9)
-* navigation shape and result handling (R-NAV-1 – R-NAV-10)
-* persistent display vs one-off effects (R-BLOC-4)
-* display text only in widgets; state carries enums (R-I18N-3)
+* coordination in the Page Controller, the Page widget doing only context work, lifecycle (R-PAGE-1, R-PAGE-2, R-PAGE-4, R-PAGE-5)
+* write flows: Loading → await → close → error dialog or output callback; the holder written first (R-FLOW-1, R-FLOW-2)
+* reading a Controller getter right after its intent (R-CTRL-7)
+* list and detail, selection in the URL, results on every way of leaving, nothing blocking back (R-RESP-3, R-NAV-3, R-NAV-5, R-NAV-6)
+* what stays on screen vs what happens once (R-BLOC-4)
+* error enums become keys only through the converter (R-I18N-3, R-ERR-1)
 
 **Done when:** each applicable (judge) rule is marked pass or fail, with a one-line reason.
 
@@ -48,7 +49,7 @@ If the diff touches auth, config, or storage, apply R-SEC-1 – R-SEC-3.
 
 ### 5. Run
 
-Run `flutter analyze` and `flutter test` (or add `--run-flutter` to the checker in step 2). The checker's R-TEST-1 / R-TEST-3 lines show whether the required tests exist (section 10).
+Run `flutter analyze` and `flutter test` (or add `--run-flutter` to the checker in step 2). Check the required tests exist against the table in ARCHITECTURE.md section 12 (R-TEST-1), and that doubles are fakes, not the app's mock (R-TEST-2).
 
 **Done when:** both commands' results are recorded.
 

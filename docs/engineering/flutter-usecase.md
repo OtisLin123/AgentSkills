@@ -12,7 +12,7 @@ npx skills update flutter-usecase
 
 ## What it does
 
-`flutter-usecase` adds one domain operation: repository **seam** in, entities out, via **Either branches**. It passes API errors through untranslated, and it writes Left/Right tests against a configurable fake, never the app's mock.
+`flutter-usecase` adds one domain operation: repository **seam** in, entities out, via **Either branches**. It passes API errors through untranslated, and it writes Left/Right tests against a configurable fake, never the app's mock. The shape is copied from the reference app's UseCase.
 
 ## When to reach for it
 

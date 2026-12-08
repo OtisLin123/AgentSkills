@@ -1,60 +1,48 @@
 ---
 name: flutter-bloc
-description: Create a Flutter BLoC (events with the Completer contract, plain final state, handlers) and its tests per the flutter-architecture rulebook — for a module or for a Page that holds state. Use when adding BLoC/events/state, LoadStatus-driven state, or unit-testing BLoC handlers.
+description: Create a Flutter BLoC (events with the Completer contract, plain final state, handlers) and its tests by copying the flutter-architecture reference app — for a module or for a Page that holds state. Use when adding BLoC/events/state, LoadStatus-driven state, or unit-testing BLoC handlers.
 ---
 
 # Create Flutter BLoC
 
-State for one module, or for a Page that owns shared state: **plain state** + the **Completer contract** for async work. UseCases are constructor-injected.
+State for one module, or for a Page that holds state shared by its modules: **plain state** + the **Completer contract** for async work.
 
-Run `/flutter-architecture` first. This skill implements its section 7 (BLoC, events, state).
+Run `/flutter-architecture` first (section 8). Copy the closest reference BLoC:
 
-```
-lib/feature/<feature>/presentation/<module>/bloc/   # module BLoC
-lib/page/<page>/bloc/                               # Page BLoC (shared state such as selectedId)
-  <name>_bloc.dart, <name>_event.dart, <name>_state.dart
-test/<same path>/<name>_bloc_test.dart
-```
+| Writing | Copy |
+|---|---|
+| Loads data | [sample_list/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/bloc/) |
+| Loads by id, reloads, clears | [sample_detail/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/bloc/) |
+| Holds form input and saves | [sample_edit/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/bloc/) |
+| Only sync events | [sample_counter/bloc/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/bloc/) |
+| A Page's shared state | [page/sample/bloc/](../flutter-architecture/reference/lib/page/sample/bloc/) |
+
+Module BLoCs live in `lib/feature/<f>/presentation/<module>/bloc/`, Page BLoCs in `lib/page/<page>/bloc/`.
 
 ## Steps
 
-### 1. Events (`<name>_event.dart`)
+### 1. Events
 
-Name events after intents. **Every event whose handler awaits** carries the Completer, whether or not anyone awaits it (R-BLOC-1):
+`<Module><Verb>Event` classes under an abstract `<Module>Event`. Every event whose handler awaits carries `Completer<Either<XxxApiError, void>> onDone`, whether or not anyone awaits it; sync events carry none. Data never travels through the Completer (R-BLOC-1, R-BLOC-2). One event may serve several intents (init, retry and reload all add `FetchEvent`).
 
-```dart
-final Completer<Either<XxxApiError, void>> onDone;
-```
+**Done when:** every async event has `onDone`.
 
-The success side is `void`; data never travels through the Completer (R-BLOC-2). Sync events (toggle, counter ±) carry no Completer.
+### 2. State
 
-**Done when:** every async event has `onDone` and the file analyzes.
+One class with `copyWith` and `final` fields; a clearable nullable field takes `T? Function()?` in `copyWith`. `LoadStatus` only when it loads asynchronously. An error that stays on screen is kept as the enum, never as text (R-STATE-1, R-STATE-2).
 
-### 2. State (`<name>_state.dart`)
+**Done when:** state analyzes.
 
-One concrete class with `copyWith`: no subclass tree, no Equatable, no `props` (R-STATE-1). All fields `final` (R-STATE-2). Add `LoadStatus` only when there is async loading (R-STATE-3). A nullable field that must be clearable gets a clearing `copyWith` (for example a `String? Function()?` parameter) (R-STATE-4). Derived flags are getters (R-STATE-5).
+### 3. BLoC
 
-**Done when:** state analyzes with `copyWith`.
-
-### 3. BLoC (`<name>_bloc.dart`)
-
-The constructor takes UseCases only (R-LAYER-2) plus an optional initial state, so View tests can seed it. Async handler order (R-BLOC-3):
-
-emit `inProgress` → call UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` (with data) or `failed`.
-
-Things the screen keeps showing go in state. One-off effects (navigation, dialog, snackbar) are left to whoever awaits `onDone` (R-BLOC-4).
+The constructor takes UseCases only, plus an optional initial state so View tests can seed it. Async handler order: emit `inProgress` → call the UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` (R-BLOC-3). What stays on screen goes in state; dialogs, snackbars and navigation are left to whoever awaits `onDone` (R-BLOC-4).
 
 **Done when:** success and failure both update state and complete `onDone`.
 
 ### 4. Tests
 
-Use a fake at the UseCase or repository seam (reuse `test/repository/fake_<name>_repository.dart` from `/flutter-usecase`). Await the Completers:
-
-* success → `onDone` is Right and state is `succeed` with data
-* failure → `onDone` is Left and state is `failed`
-
-Plain `test()` is enough; `bloc_test` is optional.
+Copy [sample_list_bloc_test.dart](../flutter-architecture/reference/test/feature/sample/presentation/sample_list/bloc/sample_list_bloc_test.dart): build the BLoC on the shared repository fake, await the Completer, and assert both `onDone` and state for success and failure.
 
 **Done when:** `flutter test` passes for this file.
 
-Next: `/flutter-module` builds the View and Controller on top of a module BLoC; `/flutter-page` uses a Page BLoC.
+Next: `/flutter-module` builds the View and Controller on a module BLoC; `/flutter-page` uses a Page BLoC.

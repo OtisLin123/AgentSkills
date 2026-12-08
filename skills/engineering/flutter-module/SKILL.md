@@ -1,78 +1,63 @@
 ---
 name: flutter-module
-description: Create a Flutter module — a StatelessWidget View plus its Controller on top of an existing BLoC — with View tests, per the flutter-architecture rulebook. Use when adding one independently operable piece of UI (a list, a detail panel, a filter bar, a form) inside a feature, or wiring a BLoC to UI. A module never navigates or knows where it is placed; composing modules into a routed screen is /flutter-page.
+description: Create a Flutter module — a StatelessWidget View plus its Controller on top of an existing BLoC — with View tests, by copying the flutter-architecture reference app. Use when adding one independently operable piece of UI (a list, a detail panel, a filter bar, a form) inside a feature, or wiring a BLoC to UI. A module never navigates or knows where it is placed; composing modules into a routed screen is /flutter-page.
 ---
 
 # Create Flutter Module
 
-A **module** is one View + one Controller + one BLoC (R-LAY-2). It does one independently operable job and knows nothing about where it is placed. Intents come in through Controller methods; outputs leave through View callbacks.
+A **module** is one View + one Controller + one BLoC (R-LAY-2). It does one job and does not know where it is placed. The Page calls its Controller's input methods; the View reports out through callbacks.
 
-Run `/flutter-architecture` first. This skill implements its sections 5 (Modules, View, Local UI state) and 6 (Controller). The BLoC comes from `/flutter-bloc`.
+Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flutter-bloc`. Copy the closest reference module:
 
-```
-lib/feature/<feature>/presentation/<module>/
-  <module>_view.dart
-  <module>_controller.dart
-  bloc/                      # from /flutter-bloc
-  widget/                    # leaf widgets (the only place for local UI state)
-test/feature/<feature>/presentation/<module>/<module>_view_test.dart
-```
+| Writing | Copy |
+|---|---|
+| Loads and shows data, retry on error | [sample_list/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/) |
+| Loads by an id the Page gives it | [sample_detail/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/) |
+| A form that saves | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
+| Only sync events | [sample_counter/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/) |
 
 ## Steps
 
-### 1. Scope check
+### 1. Check the scope
 
-Describe the module's responsibility in one sentence. If the sentence needs "and" to join two things that can each be operated on their own (filter **and** list), make two modules (R-MOD-1). Do not split loading/error/empty states, pagination, or refresh of the same data.
+Say what the module does in one sentence. If it needs "and" to join two things that each work alone (filter **and** list), make two modules (R-MOD-1). Loading, error and empty states of the same data stay in one module.
 
-List the module's interface:
-
-* **inputs**: public Controller methods its Page will call (`load(id)`, `setSelected(id)`)
-* **outputs**: View callbacks (`onNewsSelected(id)`)
+List its **inputs** (Controller methods the Page calls: `load(id)`, `setSelected(id)`) and **outputs** (View callbacks: `onItemTap(id)`, `onSaved()`).
 
 **Done when:** the sentence passes, and inputs and outputs are listed.
 
 ### 2. Controller (`<module>_controller.dart`)
 
-A plain class (R-CTRL-1). It takes the BLoC through its constructor and exposes it as `bloc`.
+A plain class taking its BLoC (and the error converter, when it reports errors) through the constructor (R-CTRL-1). One method per intent, in one of three shapes (R-CTRL-2/3/4):
 
-* `init()`: fires the first load event, without awaiting it. A module that needs a parameter (detail by id) does nothing here and waits for its input method (R-CTRL-4, R-CTRL-7).
-* Input methods: the API listed in step 1 (R-CTRL-6).
-* Awaitable intent: create a `Completer`, `bloc.add(Event(onDone: c))`, await it, and return a View-facing result (often `bool`). The View never sees `Either` or error enums (R-CTRL-2).
-* Sync intent: `void`, only `bloc.add` (R-CTRL-3).
-* Reload intent (retry, `reload()` after an edit, `load(id)` called by the Page): `void`, adds the event with a Completer nobody awaits; the outcome shows through state (R-CTRL-4).
-* Read methods over current state are allowed (R-CTRL-5).
-* `dispose()` closes the BLoC (R-CTRL-8).
+* **Awaitable** (a save): Completer → `bloc.add` → await → return `ActionResult`, with `errorKey` from `converter.message`. See `save()` in [sample_edit_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_controller.dart).
+* **Fire-and-forget** (`init()` loading, retry, `load(id)`): add the event with a Completer and don't await it; the outcome shows through state. A `reload()` the Page may await returns `Future<ActionResult>` like [sample_list_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart).
+* **Sync** (`setSelected`, a toggle): `void`, one `bloc.add`.
 
-**Done when:** every intent the View needs exists, and nothing else calls `bloc.add`.
+A module that needs an id loads nothing in `init()` (R-CTRL-6). An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).
+
+**Done when:** every intent the View and the Page need exists, and nothing outside the Controller calls `bloc.add` (R-LAYER-1).
 
 ### 3. View (`<module>_view.dart`)
 
-* `StatelessWidget` (R-VIEW-1). Its constructor takes the Controller plus the output callbacks (R-VIEW-5).
-* Rebuild only with `BlocBuilder<XxxBloc, XxxState>(bloc: controller.bloc, …)` (R-VIEW-3). Never use `BlocListener`, `BlocConsumer`, or `context.read` (R-VIEW-4).
-* Render each `LoadStatus` and the empty state explicitly.
-* Gestures call Controller methods or output callbacks, nothing else. No router calls (R-VIEW-6). Never call `init()` or `dispose()` (R-VIEW-2).
-* After awaiting a Controller result, module-local feedback (a snackbar) is allowed; check `context.mounted` first (R-VIEW-7).
-* While this module's write is in flight (a save), the user cannot leave: a control that leaves the Page (Done next to Save) is an output callback (`onDone`) disabled while saving, and the View wraps its content in `PopScope(canPop: !state.isSaving)` to block back and iOS swipe-back too (R-PAGE-7). That is the only `PopScope` allowed (R-NAV-8). Don't add a BLoC event that only waits.
-* Arrangement-only responsiveness uses `AppLayout` (R-VIEW-8).
-* Every label, button, hint, snackbar, and placeholder is `context.tr('<feature>.<module>.<meaning>')`, never a literal or a `static const` holding one (R-I18N-1). Add each key to **both** `assets/i18n/en.json` and `assets/i18n/zh_TW.json` (R-I18N-2). Error and status enums from state become keys in the View with a `switch`; state never holds display text (R-I18N-3).
+A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds only through `BlocBuilder(bloc: controller.bloc, …)`, never navigates, never calls `init()` / `dispose()` (R-VIEW-1, R-VIEW-3). No `BlocListener` / `BlocConsumer` (R-VIEW-2). Render each `LoadStatus` and the empty state.
 
-**Done when:** the View has no `setState`, no navigation, no lifecycle calls, and no user-visible string literal.
+For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6).
+
+Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/*.json` (R-I18N-1, R-I18N-2). The View shows `errorKey.tr(context)` and never sees an error enum (R-I18N-3). Arrangement-only responsiveness uses `AppLayout` (R-VIEW-5).
+
+**Done when:** the View has no `setState`, no navigation, and no user-visible literal.
 
 ### 4. Leaf widgets (`widget/`)
 
-Leaf widgets follow the same text rule as the View: `context.tr`, no literals (R-I18N-1).
-
-Local UI state (`setState`, `ValueNotifier`, `TextEditingController`, `FocusNode`, `AnimationController`, password visibility, expand/collapse) lives only in leaf widgets that hold neither a Controller nor a `BlocBuilder` (R-LOCAL-1). A value that is submitted, carried out of the page, shared between widgets, or tested belongs in the BLoC instead (R-LOCAL-2, R-LOCAL-3). A text field is the usual case of both: the leaf widget owns the `TextEditingController`, and forwards each change through `onChanged` to a Controller intent that writes the value into the BLoC (R-LOCAL-3's text-input exception).
+Local UI state (`setState`, `TextEditingController`, `FocusNode`, expand/collapse) lives only in leaf widgets that hold no Controller (R-LOCAL-1, R-LOCAL-2). A value that is saved, shared or tested belongs in the BLoC. A text field owns its buffer and forwards each change to a Controller intent, like [sample_edit_title_field.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart) (R-LOCAL-3).
 
 **Done when:** every local value passes that test.
 
 ### 5. View tests
 
-Pump the View inside `localizedApp(view, locale: …)` from `test/helpers/localized_app.dart`, then `pump()` once more so the string tables load. Use `pumpAndSettle` only for states without an indeterminate spinner: a `CircularProgressIndicator` animates forever, so `pumpAndSettle` times out. Find text by its translated value in that locale.
-
-* Seed the BLoC with each state (`inProgress`, `failed`, `succeed` with data, empty) and assert what renders.
-* Use a fake Controller (`class FakeXxxController implements XxxController`) that records calls. Tap each control and assert the right method or callback was invoked, with the right arguments.
+Copy [sample_list_view_test.dart](../flutter-architecture/reference/test/feature/sample/presentation/sample_list/sample_list_view_test.dart) and, for a write, [sample_edit_view_test.dart](../flutter-architecture/reference/test/feature/sample/presentation/sample_edit/sample_edit_view_test.dart). Pump with `localizedApp`, build the BLoC inside the test body on the shared repository fake, and cover: each `LoadStatus` renders; each control reaches the Controller or callback; a write's Loading → await → close → callback order, holding the save with the fake's `Completer` (R-TEST-1, R-TEST-2).
 
 **Done when:** `flutter test` passes for this file.
 
-Next: `/flutter-page` composes this module into a routed Page and wires its inputs and outputs.
+Next: `/flutter-page` places this module in a routed Page and wires its inputs and outputs.
