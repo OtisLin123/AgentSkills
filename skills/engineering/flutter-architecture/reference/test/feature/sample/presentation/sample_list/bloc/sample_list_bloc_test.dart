@@ -25,7 +25,7 @@ void main() {
 
   test('fetch success: onDone is Right, state is succeed with items', () async {
     final completer = Completer<Either<SampleApiError, void>>();
-    bloc.add(SampleListFetchEvent(onDone: completer));
+    bloc.add(SampleListFetchEvent(keyword: null, onDone: completer));
 
     final result = await completer.future;
     await pumpEventQueue();
@@ -40,7 +40,7 @@ void main() {
     () async {
       repository.listError = SampleApiError.unauthorized;
       final completer = Completer<Either<SampleApiError, void>>();
-      bloc.add(SampleListFetchEvent(onDone: completer));
+      bloc.add(SampleListFetchEvent(keyword: null, onDone: completer));
 
       final result = await completer.future;
       await pumpEventQueue();
@@ -48,6 +48,124 @@ void main() {
       expect(result.left, SampleApiError.unauthorized);
       expect(bloc.state.loadStatus, LoadStatus.failed);
       expect(bloc.state.error, SampleApiError.unauthorized);
+    },
+  );
+
+  test(
+    'fetch with a keyword: lists the matches and keeps the keyword',
+    () async {
+      final completer = Completer<Either<SampleApiError, void>>();
+      bloc.add(SampleListFetchEvent(keyword: 'sec', onDone: completer));
+
+      await completer.future;
+      await pumpEventQueue();
+
+      expect(repository.listKeywords, ['sec']);
+      expect(bloc.state.items.map((e) => e.title), ['Second']);
+      expect(bloc.state.keyword, 'sec');
+    },
+  );
+
+  test('reload repeats the keyword in state', () async {
+    final fetched = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListFetchEvent(keyword: 'sec', onDone: fetched));
+    await fetched.future;
+
+    final reloaded = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListReloadEvent(onDone: reloaded));
+    final result = await reloaded.future;
+    await pumpEventQueue();
+
+    expect(result.isRight, isTrue);
+    expect(repository.listKeywords, ['sec', 'sec']);
+    expect(bloc.state.items.map((e) => e.title), ['Second']);
+  });
+
+  test('an older response coming back last is ignored', () async {
+    final slow = Completer<void>();
+    repository.holdList = slow;
+    final first = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListFetchEvent(keyword: 'fir', onDone: first));
+    await pumpEventQueue();
+
+    repository.holdList = null;
+    final second = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListFetchEvent(keyword: 'sec', onDone: second));
+    await second.future;
+    await pumpEventQueue();
+    expect(bloc.state.items.map((e) => e.title), ['Second']);
+
+    slow.complete();
+    final result = await first.future;
+    await pumpEventQueue();
+
+    expect(result.isRight, isTrue, reason: 'onDone still completes');
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+    expect(bloc.state.keyword, 'sec');
+    expect(bloc.state.items.map((e) => e.title), ['Second']);
+  });
+
+  test('an older failure coming back last is ignored', () async {
+    final slow = Completer<void>();
+    repository.holdList = slow;
+    final first = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListFetchEvent(keyword: 'fir', onDone: first));
+    await pumpEventQueue();
+
+    repository.holdList = null;
+    final second = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleListFetchEvent(keyword: 'sec', onDone: second));
+    await second.future;
+
+    repository.listError = SampleApiError.unexpected;
+    slow.complete();
+    final result = await first.future;
+    await pumpEventQueue();
+
+    expect(result.left, SampleApiError.unexpected);
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+    expect(bloc.state.error, isNull);
+  });
+
+  test(
+    'A → B → A: only the last A writes, even when the first A answers first',
+    () async {
+      final firstA = Completer<void>();
+      final b = Completer<void>();
+      final secondA = Completer<void>();
+      final onDone = [
+        for (var i = 0; i < 3; i++) Completer<Either<SampleApiError, void>>(),
+      ];
+      repository.holdList = firstA;
+      bloc.add(SampleListFetchEvent(keyword: 'fir', onDone: onDone[0]));
+      await pumpEventQueue();
+      repository.holdList = b;
+      bloc.add(SampleListFetchEvent(keyword: 'sec', onDone: onDone[1]));
+      await pumpEventQueue();
+      repository.holdList = secondA;
+      bloc.add(SampleListFetchEvent(keyword: 'fir', onDone: onDone[2]));
+      await pumpEventQueue();
+
+      // The first A matches the keyword in state, yet the second A is still
+      // loading: the list must keep waiting for it.
+      firstA.complete();
+      await onDone[0].future;
+      await pumpEventQueue();
+      expect(bloc.state.loadStatus, LoadStatus.inProgress);
+      expect(bloc.state.items, isEmpty);
+
+      b.complete();
+      await onDone[1].future;
+      await pumpEventQueue();
+      expect(bloc.state.loadStatus, LoadStatus.inProgress);
+      expect(bloc.state.items, isEmpty);
+
+      secondA.complete();
+      await onDone[2].future;
+      await pumpEventQueue();
+      expect(bloc.state.loadStatus, LoadStatus.succeed);
+      expect(bloc.state.keyword, 'fir');
+      expect(bloc.state.items.map((e) => e.title), ['First']);
     },
   );
 

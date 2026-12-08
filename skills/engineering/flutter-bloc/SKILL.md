@@ -11,7 +11,7 @@ Run `/flutter-architecture` first (section 8). Copy the closest reference BLoC:
 
 | Writing | Copy |
 |---|---|
-| Loads data | [sample_list/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/bloc/) |
+| Loads data, with a query a newer one can overtake | [sample_list/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/bloc/) (request counter) |
 | Loads by id, reloads, clears | [sample_detail/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/bloc/) |
 | Holds form input and saves | [sample_edit/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/bloc/) |
 | Only sync events | [sample_counter/bloc/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/bloc/) |

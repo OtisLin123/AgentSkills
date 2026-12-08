@@ -84,6 +84,34 @@ void main() {
     expect(result.errorKey, 'server_error');
   });
 
+  test('applySearch queries the list with the keyword', () async {
+    final result = await controller.applySearch('sec');
+
+    expect(result.isSuccess, isTrue);
+    expect(repository.listKeywords, [null, 'sec']);
+    expect(controller.list.bloc.state.items.map((e) => e.title), ['Second']);
+  });
+
+  test('refresh after a search repeats the keyword', () async {
+    await controller.applySearch('sec');
+
+    await controller.refresh();
+
+    expect(repository.listKeywords, [null, 'sec', 'sec']);
+  });
+
+  test('clearSearch empties the text and queries all', () async {
+    controller.search.changeText('sec');
+    await controller.applySearch('sec');
+
+    final result = await controller.clearSearch();
+
+    expect(result.isSuccess, isTrue);
+    expect(controller.search.text, '');
+    expect(repository.listKeywords, [null, 'sec', null]);
+    expect(controller.list.bloc.state.items, hasLength(2));
+  });
+
   test(
     'onDetailClosed clears the detail only if nothing is selected',
     () async {

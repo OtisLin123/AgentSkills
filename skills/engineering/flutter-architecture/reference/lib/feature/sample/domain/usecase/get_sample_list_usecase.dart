@@ -9,9 +9,11 @@ class GetSampleListUsecase {
   final ISampleRepository sampleRepository;
   GetSampleListUsecase({required this.sampleRepository});
 
-  Future<Either<ApiFailure<SampleApiError>, List<SampleEntities>>>
-  call() async {
-    final result = await sampleRepository.fetchSampleList();
+  /// `null` or an empty [keyword] lists every sample.
+  Future<Either<ApiFailure<SampleApiError>, List<SampleEntities>>> call({
+    String? keyword,
+  }) async {
+    final result = await sampleRepository.fetchSampleList(keyword: keyword);
 
     if (result.isLeft) {
       return Either.left(

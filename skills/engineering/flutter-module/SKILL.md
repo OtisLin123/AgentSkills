@@ -14,6 +14,7 @@ Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flut
 | Loads and shows data, retry on error | [sample_list/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/) |
 | Loads by an id the Page gives it | [sample_detail/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/) |
 | A form that saves | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
+| A search box whose text can be cleared from outside | [sample_search/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/) |
 | Only sync events | [sample_counter/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/) |
 
 ## Steps
@@ -31,7 +32,7 @@ List its **inputs** (Controller methods the Page calls: `load(id)`, `setSelected
 A plain class taking its BLoC (and the error converter, when it reports errors) through the constructor (R-CTRL-1). One method per intent, in one of three shapes (R-CTRL-2/3/4):
 
 * **Awaitable** (a save): Completer → `bloc.add` → await → return `ActionResult`, with `errorKey` from `converter.message`. See `save()` in [sample_edit_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_controller.dart).
-* **Fire-and-forget** (`init()` loading, retry, `load(id)`): add the event with a Completer and don't await it; the outcome shows through state. A `reload()` the Page may await returns `Future<ActionResult>` like [sample_list_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart).
+* **Fire-and-forget** (`init()` loading, retry, `load(id)`): add the event with a Completer and don't await it; the outcome shows through state. If retrying needs input the Page owns (a filtered list's query), make retry an output callback (`onRetry`) instead; the Page Controller repeats the query (R-CTRL-3). A `reload()` the Page may await returns `Future<ActionResult>` like [sample_list_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart).
 * **Sync** (`setSelected`, a toggle): `void`, one `bloc.add`.
 
 A module that needs an id loads nothing in `init()` (R-CTRL-6). An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).

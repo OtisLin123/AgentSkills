@@ -34,6 +34,8 @@ void expectBackOnList(WidgetTester tester) {
   expect(location(tester), '/sample');
 }
 
+Finder get searchField => find.byKey(const Key('sample-search-field'));
+
 /// The Loading dialog sits on the root Navigator, above the tabs.
 Finder inErrorDialog(String text) =>
     find.descendant(of: find.byType(Dialog), matching: find.text(text));
@@ -219,6 +221,34 @@ void main() {
       find.byKey(const Key('sample-item-2'), skipOffstage: false),
     );
     expect(tile.selected, isTrue);
+  });
+
+  testWidgets('search: typing then Search filters the list', (tester) async {
+    final repository = await bootApp(tester);
+
+    await tester.enterText(searchField, 'sec');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(repository.listKeywords.last, 'sec');
+    expect(find.text('Second'), findsOneWidget);
+    expect(find.text('First'), findsNothing);
+  });
+
+  testWidgets('search: Clear empties the field and shows all', (tester) async {
+    final repository = await bootApp(tester, size: wide);
+    await tester.enterText(searchField, 'sec');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(repository.listKeywords.last, isNull);
+    final field = tester.widget<TextField>(searchField);
+    expect(field.controller?.text, '');
+    expect(find.text('First'), findsOneWidget);
+    expect(find.text('Second'), findsOneWidget);
   });
 
   testWidgets('refresh: Loading stays up until list and detail both reloaded', (

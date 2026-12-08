@@ -9,11 +9,13 @@ import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_
 
 class SampleRepository implements ISampleRepository {
   @override
-  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>>
-  fetchSampleList() async {
+  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>> fetchSampleList({
+    String? keyword,
+  }) async {
     Either<ApiFailure<SampleApiError>, ApiResult> response = await ApiService()
-        .get<SampleApiError>(
+        .post<SampleApiError>(
           method: '/api/sample',
+          body: {'keyword': keyword},
           converter: SampleApiErrorConvertUsecase(),
         );
     if (response.isLeft) {

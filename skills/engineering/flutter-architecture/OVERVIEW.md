@@ -31,7 +31,7 @@
 
 範例 app 示範了：
 
-- **sample**：列表、詳情、編輯存檔、寬窄版、網址跟著選取、重新整理
+- **sample**：列表、詳情、編輯存檔、寬窄版、網址跟著選取、重新整理、搜尋（輸入框被「清除」清空、最新的查詢優先）
 - **sample_counter**：只有同步事件，離開時回傳當下數值
 - **setting**：沒有東西要組裝的靜態頁
 
@@ -64,9 +64,9 @@
 | 東西 | 內容 |
 |---|---|
 | [evals/fixtures/shell/](evals/fixtures/shell/) | 用 bootstrap 方式做出的空骨架（新聞和設定兩個分頁） |
-| [evals/cases.md](evals/cases.md) | 題目：在骨架上做「新聞」功能（列表、詳情、寬窄版、深連結、編輯頁、儲存中不能離開） |
-| [evals/acceptance/](evals/acceptance/news_acceptance_test.dart) | A1–A15 驗收測試，作答的 agent 看不到 |
-| [evals/grading_rule.md](evals/grading_rule.md) | 評分表，34 項：9 項腳本、15 項驗收、10 項對照範例判斷 |
+| [evals/cases.md](evals/cases.md) | 題目：`news`（列表、詳情、寬窄版、深連結、編輯頁、儲存中不能離開，跟範例很像）和 `news-filter`（篩選列 + 列表雙向協調、慢回應、同模組不同排法，範例沒示範） |
+| [evals/acceptance/](evals/acceptance/) | 每題一個資料夾的驗收測試（news A1–A15、news-filter A1–A10），作答的 agent 看不到 |
+| [evals/grading_rule.md](evals/grading_rule.md) | 評分表：news 34 項、news-filter 27 項（腳本、驗收、對照範例判斷） |
 | [evals/history.md](evals/history.md) | **分數在這裡**：每一輪的總分、沒過的項目、agent 回報的問題，以及每次改評分的原因 |
 
 每一輪：讓一個 agent 在空骨架上照 skill 鏈做新聞功能，再用評分表打分。每輪的完整產物（skill 快照、agent 寫的程式、逐項評分 `grading.md`）放在 `evals/test/iteration-N/`，只存在本機，不進 git。
@@ -82,5 +82,6 @@
 | 5 | 2026-12-04 | 35/35 |
 | 6 | 2026-12-07 | 36/36 |
 | 7 | 2026-12-08 | 34/34（新評分表）|
+| 8 | 2026-12-08 | news-filter 27/27（第二題第一次跑）|
 
 第 1–6 輪用的是舊規則手冊和舊評分表，分數不能跟第 7 輪以後比。滿分不代表沒問題：每輪 agent 回報的問題和之後補的驗收測試（A10、A13、A14、A15 都是這樣來的）才是重點，記在 `history.md`。

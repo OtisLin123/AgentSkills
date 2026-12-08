@@ -17,10 +17,16 @@ class SampleMockRepository implements ISampleRepository {
   ];
 
   @override
-  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>>
-  fetchSampleList() async {
+  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>> fetchSampleList({
+    String? keyword,
+  }) async {
     await Future.delayed(delay);
-    return Either.right(List.of(_items));
+    // An empty query is contained in every title, so it lists all.
+    final query = (keyword ?? '').toLowerCase();
+    return Either.right([
+      for (final item in _items)
+        if (item.title.toLowerCase().contains(query)) item,
+    ]);
   }
 
   @override

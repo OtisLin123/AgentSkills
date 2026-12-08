@@ -4,7 +4,10 @@ import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 abstract class ISampleRepository {
-  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>> fetchSampleList();
+  /// The samples whose title contains [keyword]; `null` or empty lists all.
+  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>> fetchSampleList({
+    String? keyword,
+  });
 
   Future<Either<ApiFailure<SampleApiError>, SampleDto>> fetchSample(String id);
 

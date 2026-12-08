@@ -218,3 +218,30 @@ Validation:
 - Mutants: no stale-response check fails A9; searching with the typed keyword fails A4 and A8; clear not emptying the field fails A5; a count after failure fails A7; a hard-coded 搜尋 fails A10; re-querying on resize fails A1, A4, A8 and A9; retry with a different query fails A7.
 - The solution needed things the reference does not show: sync intents that return the new query (R-CTRL-4 says `void`, R-CTRL-7 forbids reading it back), a leaf text field that follows an outside change (清除篩選), a query value class, a Page Controller without a BLoC. These are candidates for the rulebook after the first run.
 - A1 now uses a 400×1200 narrow size and counts built items even when off screen, so a tall filter bar does not fail it; A10 sets `Locale('en', 'US')` explicitly.
+
+## iteration-8 — 2026-12-08
+
+model: claude-opus-5-5 · harness: claude-code (desktop), general-purpose subagent
+total: 27/27 (first run of news-filter)
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| news-filter | 27/27 | — |
+
+notes: the first case the reference does not show passed on the first try. The agent extended the reference's shapes rather than inventing others: the Page Controller turns filter outputs into `await list.load(...)` and then copies `list.resultCount` into the filter bar (no listener, no module importing the other); late responses are dropped with a `requestId` in the list's state, the reference detail BLoC's idea with a counter. 50 of the agent's own tests pass; checker 10/10 on its first run.
+
+It differed from the validation solution in one place: retry goes through the Page (the list View reports `onRetry` and the Page Controller queries again), because the criteria live at Page level; the validation solution kept retry inside the list module. Both pass A7.
+
+Gaps the agent reported (rulebook candidates):
+1. R-RESP-2 covers only layouts that place different modules; a Page that arranges the same modules as Row or Column has no rule.
+2. R-CTRL-3 treats retry as the module's own intent; when retry needs Page-owned input, the View reports it as an output.
+3. No reference for a leaf text field whose text is changed from outside (clear/reset); it synced in `didUpdateWidget`.
+4. Nothing says a Page Controller may read a module's state after awaiting its `load()`; it is correct only because R-BLOC-3 completes `onDone` before emitting.
+5. No rule for "the newest query wins"; comparing criteria fails for A → B → A, so it used a request counter.
+
+Decision (user, 2026-12-08): when retrying needs input the Page owns, the retry button is the list View's output (`onRetry`) and the Page Controller repeats the query, as iteration-8 did. Rulebook updates from iteration-8's gaps:
+- R-CTRL-3: that retry rule.
+- R-CTRL-7: after awaiting an intent's `Future`, the Page Controller may read the module's state (the handler completes `onDone` and emits in the same step).
+- R-RESP-2: a Page may also branch to arrange the same modules differently (side by side vs stacked).
+- flutter-module and flutter-page say the same; flutter-page no longer says to copy SamplePage "as is" (its AppBar actions are sample-only).
+Reference example added (user, 2026-12-08): a `sample_search` module above SamplePage's list. The Page Controller's `applySearch` / `clearSearch` query the list; the list BLoC keeps the applied keyword and a request counter, emits only the newest result, and keeps retry inside the module (the opposite case to news-filter, where the Page owns the query). The search field follows an outside Clear in `didUpdateWidget`. 82 reference tests pass; removing the field's sync fails a View and a Page test. R-LOCAL-3, R-BLOC-3, R-CTRL-3 and R-CTRL-7 link or qualify accordingly. news-filter now tests less that the reference does not show; a new case will be needed to keep measuring generalisation.

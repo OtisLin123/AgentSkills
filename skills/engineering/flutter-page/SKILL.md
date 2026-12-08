@@ -37,6 +37,7 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 * `<page>_page_factory.dart`: one top-level function, `createXxxPageController(AppDependencies deps)`, building UseCases → BLoCs → Controllers. It is the only place they are constructed (R-COMP-2). A Page that constructs nothing has no factory.
 * A Page with one module uses that module's Controller directly.
 * A Page with several modules, or state shared by them, gets `<page>_page_controller.dart` (plus `bloc/`): it holds the module Controllers, covers their `init` / `dispose`, and has one method per coordination (`select(id)`, `refresh()` merging results into one `ActionResult`), like [sample_page_controller.dart](../flutter-architecture/reference/lib/page/sample/sample_page_controller.dart) (R-PAGE-2). Test it without widgets, like [sample_page_controller_test.dart](../flutter-architecture/reference/test/page/sample/sample_page_controller_test.dart).
+* One module's result feeding another (a list's count shown in a filter bar): the Page Controller awaits the first module's intent, then reads its state and calls the other's input method (R-CTRL-7). Never a state listener.
 
 **Done when:** no other file constructs a UseCase, BLoC or Controller for this Page.
 
@@ -46,7 +47,8 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 * `build` passes the module Controllers and output callbacks to the Views. Each callback calls one Page Controller method, plus any navigation or dialog.
 * A write the Page starts (a refresh in its AppBar) follows `_onRefreshTap` in [sample_page.dart](../flutter-architecture/reference/lib/page/sample/sample_page.dart): Loading → await → close → one error dialog (R-FLOW-2).
 * Returning a result: on an action, write the holder first in the output callback, then decide what follows and leave through `AppNavigator.closeXxx` (R-FLOW-1, R-NAV-5). A current value is written in `PopScope(onPopInvokedWithResult:)` with `canPop` left `true`. Nothing blocks back (R-NAV-6).
-* List and detail: copy SamplePage's layout as is: wide `Row`; narrow its own `Navigator` under `NavigatorPopHandler`, clearing the selection in `onDidRemovePage` and the detail after `RouteExitListener` (R-RESP-2, R-RESP-3). It owns the selection, keeps the URL in step, and applies an outside URL change in `didUpdateWidget` (R-NAV-3).
+* Modules side by side (wide) vs stacked (narrow): the Page picks `Row` or `Column` from `AppLayout.isWide`; the Controllers stay the same (R-RESP-2).
+* List and detail: copy SamplePage's layout (not its sample-only AppBar actions): wide `Row`; narrow its own `Navigator` under `NavigatorPopHandler`, clearing the selection in `onDidRemovePage` and the detail after `RouteExitListener` (R-RESP-2, R-RESP-3). It owns the selection, keeps the URL in step, and applies an outside URL change in `didUpdateWidget` (R-NAV-3).
 * Page text is `'key'.tr(context)`, in every string table (R-I18N-1, R-I18N-2).
 
 **Done when:** the Page holds no logic beyond context work, and every Controller it creates is disposed.

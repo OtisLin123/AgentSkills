@@ -20,6 +20,7 @@ Each rule has an ID and a check type:
 | DTO, repository, mock | [repository/](reference/lib/repository/) |
 | Entity, enum, UseCase | [feature/sample/domain/](reference/lib/feature/sample/domain/) |
 | A module that loads (View + Controller + BLoC) | [sample_list/](reference/lib/feature/sample/presentation/sample_list/) |
+| A search box beside a list: a text field cleared from outside, the newest query wins | [sample_search/](reference/lib/feature/sample/presentation/sample_search/), [sample_list_bloc.dart](reference/lib/feature/sample/presentation/sample_list/bloc/sample_list_bloc.dart), `applySearch` / `clearSearch` in [sample_page_controller.dart](reference/lib/page/sample/sample_page_controller.dart) |
 | A module that saves | [sample_edit/](reference/lib/feature/sample/presentation/sample_edit/) |
 | A module with only sync events | [sample_counter/](reference/lib/feature/sample_counter/presentation/sample_counter/) |
 | A Page with one module that returns a result on an action | [sample_edit_page.dart](reference/lib/page/sample_edit/sample_edit_page.dart) |
@@ -134,7 +135,7 @@ Self-check: describe the module in one sentence. If it needs "and" to join two t
 
 - **R-LOCAL-1 (script)** `setState`, `ValueNotifier`, and other local state appear only in leaf widgets. Pages and Views have none.
 - **R-LOCAL-2 (judge)** A value may be local only if one leaf widget reads it and it is never submitted, shared, or needed by a test: password visibility, expand/collapse, `TextEditingController`, `FocusNode`. Anything saved, shared, or read by several widgets belongs in a BLoC.
-- **R-LOCAL-3 (judge)** A leaf widget does not pass its local value out. Text input is the exception: the leaf owns the editing buffer and forwards each change to a Controller intent ([sample_edit_title_field.dart](reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart)).
+- **R-LOCAL-3 (judge)** A leaf widget does not pass its local value out. Text input is the exception: the leaf owns the editing buffer and forwards each change to a Controller intent ([sample_edit_title_field.dart](reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart)). When the text can change from outside (a Clear button), the leaf takes it from state and copies it into the buffer in `didUpdateWidget`, only when it changed and differs from the buffer ([sample_search_field.dart](reference/lib/feature/sample/presentation/sample_search/widget/sample_search_field.dart)).
 
 ### User-visible text
 
@@ -150,11 +151,11 @@ Reference: [sample_edit_controller.dart](reference/lib/feature/sample/presentati
 
 - **R-CTRL-1 (judge)** A Controller is a plain class (not `ChangeNotifier`). It gets its BLoC, and the converter when it reports errors, through the constructor, and exposes the BLoC as `bloc`. `dispose()` closes the BLoC.
 - **R-CTRL-2 (judge)** **Awaitable intent** (a save, a reload whose caller decides something): create a `Completer`, add the event with `onDone`, await it, and return `ActionResult`. On failure, `errorKey` comes from `converter.message(error)`. A plain `bool` is not enough, because the message depends on why it failed.
-- **R-CTRL-3 (judge)** **Fire-and-forget intent** (`init()` loading, a retry button): add the event with a Completer and don't await it. The outcome shows through state (`LoadStatus`, `error`). Whether a load is awaited is the caller's choice: the module shows its outcome through state either way.
+- **R-CTRL-3 (judge)** **Fire-and-forget intent** (`init()` loading, a retry button): add the event with a Completer and don't await it. The outcome shows through state (`LoadStatus`, `error`). Whether a load is awaited is the caller's choice: the module shows its outcome through state either way. Retry stays inside the module when the module keeps the query it last ran in its own state ([sample_list_controller.dart](reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart)). When retrying needs input the Page owns, the retry button is an output callback (`onRetry`) and the Page Controller repeats the query.
 - **R-CTRL-4 (judge)** **Sync intent** (counter +/−, toggles, `setSelected`): `void`, one `bloc.add`.
 - **R-CTRL-5 (judge)** A persistent error kept in state is shown through `controller.errorKey(state.error)`.
 - **R-CTRL-6 (judge)** Read methods over state are allowed (`getValue()`). Public input methods are the module's API for its Page (`load(id)`, `setSelected(id)`). A module that needs a parameter to load does not fetch in `init()`; it loads when the Page calls it.
-- **R-CTRL-7 (judge)** **Getters lag intents.** A getter reads `bloc.state`, which shows an intent only after the BLoC handled it. Within one method, use the value you just passed instead of reading it back.
+- **R-CTRL-7 (judge)** **Getters lag intents.** A getter reads `bloc.state`, which shows an intent only after the BLoC handled it. Within one method, use the value you just passed instead of reading it back. After awaiting an intent's `Future`, the Page Controller may read the module's state (`await list.load(q); filter.setCount(list.resultCount);`): the handler completes `onDone` and emits in the same step (R-BLOC-3). If a newer request overtook it, state shows the newer one instead, which is what the screen should show; read state, not the awaited result.
 
 ---
 
@@ -164,7 +165,7 @@ Reference: [sample_list/bloc/](reference/lib/feature/sample/presentation/sample_
 
 - **R-BLOC-1 (judge)** Events are `<Module><Verb>Event` under an abstract `<Module>Event`. Every event whose handler awaits carries `Completer<Either<XxxApiError, void>> onDone`. Sync events carry none.
 - **R-BLOC-2 (judge)** The Completer's success side is `void`. Data never travels through it; it goes into state.
-- **R-BLOC-3 (judge)** Async handler order: emit `inProgress` → call the UseCase → branch with `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` with data or error.
+- **R-BLOC-3 (judge)** Async handler order: emit `inProgress` → call the UseCase → branch with `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` with data or error. When a newer request can overtake an older one (a search), keep a request counter in state, always complete `onDone`, and emit the result only if the request is still the newest ([sample_list_bloc.dart](reference/lib/feature/sample/presentation/sample_list/bloc/sample_list_bloc.dart)). Comparing the query is not enough: after A → B → A, the first A's late answer matches.
 - **R-BLOC-4 (judge)** **What stays on screen is state; what happens once is done by whoever awaited.** Loading, error screens, and data are state. Dialogs, snackbars, and navigation follow an await, in a widget.
 - **R-STATE-1 (judge)** State is one class with `copyWith`, all fields `final`. No subclass tree, no Equatable. A nullable field's `copyWith` takes `T? Function()?` so it can be cleared.
 - **R-STATE-2 (judge)** `LoadStatus` is present when the BLoC loads asynchronously, and absent otherwise. Derived flags are getters.
@@ -192,7 +193,7 @@ Reference: [sample_list/bloc/](reference/lib/feature/sample/presentation/sample_
 ### Responsive composition
 
 - **R-RESP-1 (judge)** The breakpoint is defined once, in [app_layout.dart](reference/lib/app/layout/app_layout.dart). No width literal appears elsewhere.
-- **R-RESP-2 (judge)** A Page branches on wide/narrow only when the layouts place different modules. One Page instance serves both layouts; resizing changes the composition, never the route or the Controllers.
+- **R-RESP-2 (judge)** A Page branches on wide/narrow only when the layouts place different modules, or arrange its modules differently (side by side vs stacked). Arranging inside one module stays in its View (R-VIEW-5). One Page instance serves both layouts; resizing changes the composition, never the route or the Controllers.
 - **R-RESP-3 (judge)** **List and detail.** The Page decides the layout ([sample_page.dart](reference/lib/page/sample/sample_page.dart)):
   - Wide: list and detail side by side.
   - Narrow: the Page's own `Navigator` with pages `[list, if (selected) detail]`, so drill-down keeps the TabBar and gets native transitions and iOS swipe back. `NavigatorPopHandler` passes Android back to it.

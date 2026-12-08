@@ -8,7 +8,9 @@ import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 /// Shared test double: answers Right from [items], or Left when a failure is
 /// set. [holdList] and [holdUpdate] keep a call in flight until the test
-/// completes them.
+/// completes them. Each call keeps the gate it saw when it started, so a test
+/// can hold several list calls on different gates and finish them in any
+/// order.
 class FakeSampleRepository implements ISampleRepository {
   FakeSampleRepository({List<SampleDto>? items})
     : items =
@@ -28,6 +30,9 @@ class FakeSampleRepository implements ISampleRepository {
 
   int listCalls = 0;
 
+  /// The keyword of every `fetchSampleList`, in call order.
+  final List<String?> listKeywords = [];
+
   /// Every `fetchSample`, from any screen: the detail module and the editor
   /// both fetch one item. To check that a step reloaded nothing, read the
   /// count just before that step and compare with it after.
@@ -38,14 +43,21 @@ class FakeSampleRepository implements ISampleRepository {
       ApiFailure.defaultFailure(unknownError: error);
 
   @override
-  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>>
-  fetchSampleList() async {
+  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>> fetchSampleList({
+    String? keyword,
+  }) async {
     listCalls++;
+    listKeywords.add(keyword);
     final gate = holdList;
     if (gate != null) await gate.future;
     final error = listError;
     if (error != null) return Either.left(_failure(error));
-    return Either.right(List.of(items));
+    // An empty query is contained in every title, so it lists all.
+    final query = (keyword ?? '').toLowerCase();
+    return Either.right([
+      for (final item in items)
+        if (item.title.toLowerCase().contains(query)) item,
+    ]);
   }
 
   @override

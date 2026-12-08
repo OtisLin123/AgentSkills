@@ -4,6 +4,7 @@ import 'package:flutter_example/app/layout/app_layout.dart';
 import 'package:flutter_example/app/locale/app_localizations.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_detail/sample_detail_view.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_list/sample_list_view.dart';
+import 'package:flutter_example/feature/sample/presentation/sample_search/sample_search_view.dart';
 import 'package:flutter_example/router/app_navigator.dart';
 import 'package:flutter_example/router/route_exit_listener.dart';
 import 'package:flutter_example/widget/app_error_dialog.dart';
@@ -16,7 +17,7 @@ import 'sample_page_controller.dart';
 /// - wide: list and detail side by side;
 /// - narrow: the list, and the detail pushed on the Page's own Navigator.
 ///
-/// The Page builds both module Views itself and hands them their Controllers
+/// The Page builds every module View itself and hands them their Controllers
 /// through the constructor, in either layout. The logic lives in
 /// [SamplePageController]; this widget does only what needs a context.
 class SamplePage extends StatefulWidget {
@@ -117,7 +118,7 @@ class _SamplePageState extends State<SamplePage> {
         appBar: _appBar(context),
         body: Row(
           children: [
-            Expanded(child: _listView()),
+            Expanded(child: _listPane()),
             Expanded(child: _detailView()),
           ],
         ),
@@ -133,7 +134,7 @@ class _SamplePageState extends State<SamplePage> {
           pages: [
             MaterialPage(
               key: _listPageKey,
-              child: Scaffold(appBar: _appBar(context), body: _listView()),
+              child: Scaffold(appBar: _appBar(context), body: _listPane()),
             ),
             if (state.selectedId != null)
               MaterialPage(
@@ -171,8 +172,22 @@ class _SamplePageState extends State<SamplePage> {
     ],
   );
 
-  Widget _listView() =>
-      SampleListView(controller: controller.list, onItemTap: _onItemTap);
+  /// The search above the list it filters, in either layout.
+  Widget _listPane() => Column(
+    children: [
+      SampleSearchView(
+        controller: controller.search,
+        onSearch: controller.applySearch,
+        onClear: controller.clearSearch,
+      ),
+      Expanded(
+        child: SampleListView(
+          controller: controller.list,
+          onItemTap: _onItemTap,
+        ),
+      ),
+    ],
+  );
 
   Widget _detailView() =>
       SampleDetailView(controller: controller.detail, onEditTap: _onEditTap);

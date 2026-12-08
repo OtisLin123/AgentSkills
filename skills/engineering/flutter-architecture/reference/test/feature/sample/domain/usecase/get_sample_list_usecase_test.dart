@@ -19,6 +19,16 @@ void main() {
     expect(items.last.someType, SomeTypeEnum.type2);
   });
 
+  test('Right: passes the keyword to the repository', () async {
+    final repository = FakeSampleRepository();
+    final usecase = GetSampleListUsecase(sampleRepository: repository);
+
+    final result = await usecase.call(keyword: 'sec');
+
+    expect(repository.listKeywords, ['sec']);
+    expect((result.right ?? []).map((e) => e.title), ['Second']);
+  });
+
   test('Left: passes the API error through unchanged', () async {
     final repository = FakeSampleRepository()
       ..listError = SampleApiError.unauthorized;
