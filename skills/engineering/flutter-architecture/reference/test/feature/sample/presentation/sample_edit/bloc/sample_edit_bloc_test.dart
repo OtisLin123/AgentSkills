@@ -1,0 +1,59 @@
+import 'dart:async';
+
+import 'package:flutter_either/flutter_either.dart';
+import 'package:flutter_example/app/domain/core/load_status.dart';
+import 'package:flutter_example/feature/sample/domain/usecase/get_sample_usecase.dart';
+import 'package:flutter_example/feature/sample/domain/usecase/update_sample_usecase.dart';
+import 'package:flutter_example/feature/sample/presentation/sample_edit/bloc/sample_edit_bloc.dart';
+import 'package:flutter_example/feature/sample/presentation/sample_edit/bloc/sample_edit_event.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../../repository/fake_sample_repository.dart';
+
+void main() {
+  late FakeSampleRepository repository;
+  late SampleEditBloc bloc;
+
+  setUp(() async {
+    repository = FakeSampleRepository();
+    bloc = SampleEditBloc(
+      getSampleUsecase: GetSampleUsecase(sampleRepository: repository),
+      updateSampleUsecase: UpdateSampleUsecase(sampleRepository: repository),
+    );
+    final loaded = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditFetchEvent(id: '1', onDone: loaded));
+    await loaded.future;
+    await pumpEventQueue();
+  });
+
+  tearDown(() => bloc.close());
+
+  test('fetch fills the item and the title', () {
+    expect(bloc.state.item?.title, 'First');
+    expect(bloc.state.title, 'First');
+  });
+
+  test('save success: onDone is Right, state holds the saved item', () async {
+    bloc.add(SampleEditTitleChangeEvent(title: 'Renamed'));
+    final completer = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditSaveEvent(onDone: completer));
+
+    expect((await completer.future).isRight, isTrue);
+    await pumpEventQueue();
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+    expect(bloc.state.item?.title, 'Renamed');
+    expect(repository.items.first.title, 'Renamed');
+  });
+
+  test('save failure: onDone is Left, the item stays', () async {
+    repository.updateError = SampleApiError.badRequest;
+    final completer = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditSaveEvent(onDone: completer));
+
+    expect((await completer.future).left, SampleApiError.badRequest);
+    await pumpEventQueue();
+    expect(bloc.state.loadStatus, LoadStatus.failed);
+    expect(bloc.state.item?.title, 'First');
+  });
+}

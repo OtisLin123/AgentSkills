@@ -1,0 +1,71 @@
+import 'dart:async';
+
+import 'package:flutter_either/flutter_either.dart';
+import 'package:flutter_example/repository/domain/model/sample_dto.dart';
+import 'package:flutter_example/repository/i_sample_repository.dart';
+import 'package:flutter_example/service/api_failure.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
+
+/// Shared test double: answers Right from [items], or Left when a failure is
+/// set. [holdUpdate] keeps an update in flight until the test completes it.
+class FakeSampleRepository implements ISampleRepository {
+  FakeSampleRepository({List<SampleDto>? items})
+    : items =
+          items ??
+          [
+            SampleDto(id: '1', title: 'First', someType: 'TYPE1'),
+            SampleDto(id: '2', title: 'Second', someType: 'TYPE2'),
+          ];
+
+  final List<SampleDto> items;
+
+  SampleApiError? listError;
+  SampleApiError? detailError;
+  SampleApiError? updateError;
+  Completer<void>? holdUpdate;
+
+  int listCalls = 0;
+  int detailCalls = 0;
+  int updateCalls = 0;
+
+  ApiFailure<SampleApiError> _failure(SampleApiError error) =>
+      ApiFailure.defaultFailure(unknownError: error);
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>>
+  fetchSampleList() async {
+    listCalls++;
+    final error = listError;
+    if (error != null) return Either.left(_failure(error));
+    return Either.right(List.of(items));
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleDto>> fetchSample(
+    String id,
+  ) async {
+    detailCalls++;
+    final error = detailError;
+    if (error != null) return Either.left(_failure(error));
+    for (final item in items) {
+      if (item.id == id) return Either.right(item);
+    }
+    return Either.left(_failure(SampleApiError.notFound));
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleDto>> updateSample({
+    required String id,
+    required String title,
+  }) async {
+    updateCalls++;
+    final gate = holdUpdate;
+    if (gate != null) await gate.future;
+    final error = updateError;
+    if (error != null) return Either.left(_failure(error));
+    final index = items.indexWhere((item) => item.id == id);
+    if (index < 0) return Either.left(_failure(SampleApiError.notFound));
+    items[index] = items[index].copyWith(title: title);
+    return Either.right(items[index]);
+  }
+}

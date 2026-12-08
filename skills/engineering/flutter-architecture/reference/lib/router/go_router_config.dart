@@ -1,0 +1,155 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_example/app/app_dependencies.dart';
+import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_data.dart';
+import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_data.dart';
+import 'package:flutter_example/page/sample/sample_page.dart';
+import 'package:flutter_example/page/sample/sample_page_factory.dart';
+import 'package:flutter_example/page/sample/sample_page_scope.dart';
+import 'package:flutter_example/page/sample_counter/sample_counter_page.dart';
+import 'package:flutter_example/page/sample_counter/sample_counter_page_factory.dart';
+import 'package:flutter_example/page/sample_edit/sample_edit_page.dart';
+import 'package:flutter_example/page/sample_edit/sample_edit_page_factory.dart';
+import 'package:flutter_example/page/setting/setting_page.dart';
+import 'package:flutter_example/page/splash/splash_page.dart';
+import 'package:flutter_example/router/app_go_router.dart';
+import 'package:flutter_example/router/app_tab_shell.dart';
+import 'package:flutter_example/router/go_router_page.dart';
+import 'package:go_router/go_router.dart';
+
+class _RouteLogger extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final from = previousRoute?.settings.name ?? 'unknown';
+    final to = route.settings.name ?? 'dialog/overlay';
+    if (kDebugMode) {
+      debugPrint('🌐 路由推送: $from -> $to');
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final from = route.settings.name ?? 'dialog/overlay';
+    final to = previousRoute?.settings.name ?? 'unknown';
+    if (kDebugMode) {
+      debugPrint('🔙 路由弹出: $from -> $to');
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (kDebugMode) {
+      debugPrint(
+        '🔄 路由替换: ${oldRoute?.settings.name} -> ${newRoute?.settings.name}',
+      );
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (kDebugMode) {
+      debugPrint('🗑️ 路由移除: ${route.settings.name}');
+    }
+  }
+}
+
+/// Route builders only build the Page. They hand it a `create` function;
+/// the Page calls it once, so builder re-runs never rebuild Controllers.
+GoRouter createGoRouter({
+  required AppDependencies deps,
+  String? initialLocation,
+}) {
+  return GoRouter(
+    navigatorKey: AppGoRouter.navigatorKey,
+    initialLocation: initialLocation ?? GoRouterPage.splash.path,
+    observers: [_RouteLogger()],
+    redirect: (context, state) {
+      return null;
+    },
+    routes: [
+      GoRoute(
+        name: GoRouterPage.splash.name,
+        path: GoRouterPage.splash.path,
+        builder: (context, state) => SplashPage(),
+      ),
+      // Independent flows cover the TabBar and get their own top-level path.
+      GoRoute(
+        name: GoRouterPage.sampleEdit.name,
+        path: GoRouterPage.sampleEdit.path,
+        parentNavigatorKey: AppGoRouter.navigatorKey,
+        builder: (context, state) {
+          SampleEditPageData pageData = SampleEditPageData.fromJson({
+            ...?(state.extra as Map<String, dynamic>?),
+            ...state.pathParameters,
+          });
+          return SampleEditPage(
+            create: () => SampleEditPageFactory.create(deps),
+            pageData: pageData,
+          );
+        },
+      ),
+      GoRoute(
+        name: GoRouterPage.sampleCounter.name,
+        path: GoRouterPage.sampleCounter.path,
+        parentNavigatorKey: AppGoRouter.navigatorKey,
+        builder: (context, state) => SampleCounterPage(
+          create: SampleCounterPageFactory.create,
+          pageData: SampleCounterPageData.fromJson(
+            state.extra as Map<String, dynamic>?,
+          ),
+        ),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppTabShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              // One SamplePage instance serves /sample and /sample/:id.
+              ShellRoute(
+                builder: (context, state, child) => SamplePage(
+                  create: () => SamplePageFactory.create(deps),
+                  routeId: state.pathParameters['id'],
+                  child: child,
+                ),
+                routes: [
+                  GoRoute(
+                    name: GoRouterPage.sample.name,
+                    path: GoRouterPage.sample.path,
+                    pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey,
+                      child: Builder(
+                        builder: (context) =>
+                            SamplePageScope.of(context).buildList(context),
+                      ),
+                    ),
+                    routes: [
+                      GoRoute(
+                        name: GoRouterPage.sampleDetail.name,
+                        path: GoRouterPage.sampleDetail.path,
+                        builder: (context, state) => Builder(
+                          builder: (context) =>
+                              SamplePageScope.of(context).buildDetail(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                name: GoRouterPage.setting.name,
+                path: GoRouterPage.setting.path,
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(key: state.pageKey, child: SettingPage()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
