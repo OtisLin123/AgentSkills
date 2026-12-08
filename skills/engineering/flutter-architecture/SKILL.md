@@ -10,6 +10,8 @@ Two parts, used together:
 - [ARCHITECTURE.md](ARCHITECTURE.md): the principles and why, with rule IDs (`R-PAGE-2`, `R-FLOW-1`, …).
 - [reference/](reference/): a compiling app with passing tests that shows every detail: file names, signatures, flow order, tests.
 
+For people: [OVERVIEW.md](OVERVIEW.md) explains in one page (in Chinese) what each flutter skill does, how they chain, and where the eval scores are.
+
 ## Use
 
 1. Find what you are writing in section 1 of `ARCHITECTURE.md` ("Where to look") and open the reference file it names. Copy its shape: names, structure, order of calls. Read the rules of the section you are in.

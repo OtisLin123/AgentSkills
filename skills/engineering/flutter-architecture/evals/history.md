@@ -153,6 +153,21 @@ Gaps the agent reported:
 - `showNewsList` / `showNewsDetail` return `void`, but R-NAV-6 says `Future<void>`.
 - flutter-module doesn't say how to build a seeded BLoC for View tests.
 
+## audit — 2026-12-07 / 08 (why the standard became a reference app)
+
+To fix "leaving during a save" in iterations 4–6, the assistant invented a state-driven `PopScope` and a disabled Done button, which drifted from the user's FlutterSample flow. A one-off audit compared FlutterSample, the original 6 skills and the user's decisions with the skills of that time (107 coverage rows, 209 traced rules: 28 conflicts, 14 missing, 21 rules drifting from their sources). The main finding was that the rewrite had dropped almost all example code, so agents filled gaps with generic Flutter. The user's decisions, now built into the reference app, rulebook and skills:
+1. Save flow: View shows Loading → awaits the Controller → closes Loading → calls `onSaved()`; the Page writes the holder first, then decides (stay, success dialog, leave). Only the Loading dialog blocks leaving. A success dialog is the Page's choice.
+2. Example code lives in a compiling reference app in the repo (FlutterSample upgraded, not the eval's news feature); skills link to its files.
+3. The shell is ported from FlutterSample with only the package renamed (`ApiFailure extends Failure`, `ApiHttpError`, `convertFromErrorCode` / `message()`, one Dio, `AppGoRouter` singleton with its helpers, `AppController`, `'key'.tr(context)` and `en_US.json`), plus the decided additions (`StatefulShellRoute`, typed `AppNavigator`, `ResultHolder`, `RouteExitListener`, `AppLayout`, `AppDependencies`, `lib/page/`).
+4. Error enum → i18n key only in the converter's `message()`; Controllers return `ActionResult(isSuccess, errorKey)`, not `bool`, because the message depends on why it failed.
+5. Route builders pass a `create` function; the Page calls it once in `initState` (builders re-run), and factories are plain top-level functions.
+6. Kept from eval fixes: `RouteExitListener`, top-level paths for root flows, close falls back to the parent when nothing can be popped, `ResultHolder` (explicitly approved), "getters lag intents". PageData / PageResultData move to the feature's `domain/model/`.
+7. Names follow FlutterSample: `XxxFetchEvent` under an abstract base, `XxxPageResultData`, `_entities.dart`. Mocks may delay (tests use fakes), DTO fields are non-null with `?? ''`.
+8. Removed the InheritedWidget scope and the ShellRoute drill-down: it fetched across layers, against "dependencies come through constructors". The Page builds its own narrow `Navigator`; `/x` and `/x/:id` are sibling routes sharing one page key; the URL follows the selection.
+9. Coordination (select, refresh merging results, init/dispose of module Controllers) lives in the Page Controller; the Page widget does only context work. A Page-started action (refresh) follows the same Loading → await → close → error dialog flow.
+
+Still open: about 76 rules traced only to the assistant's suggestions were never reviewed one by one (many are gone after the rulebook was slimmed); whether to push the upgraded app back to the FlutterSample repo. The audit files themselves were not kept.
+
 ## rubric change — 2026-12-08 (reference app and slim rulebook, no new run)
 
 The standard is now a compiling reference app (FlutterSample upgraded) plus a slim rulebook whose rules link to it. The rule IDs changed, so the rubric was rewritten; iteration-1 to 6 scores are not comparable with what follows.
