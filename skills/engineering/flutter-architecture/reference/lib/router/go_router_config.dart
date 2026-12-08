@@ -5,7 +5,6 @@ import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_dat
 import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_data.dart';
 import 'package:flutter_example/page/sample/sample_page.dart';
 import 'package:flutter_example/page/sample/sample_page_factory.dart';
-import 'package:flutter_example/page/sample/sample_page_scope.dart';
 import 'package:flutter_example/page/sample_counter/sample_counter_page.dart';
 import 'package:flutter_example/page/sample_counter/sample_counter_page_factory.dart';
 import 'package:flutter_example/page/sample_edit/sample_edit_page.dart';
@@ -105,36 +104,15 @@ GoRouter createGoRouter({
         branches: [
           StatefulShellBranch(
             routes: [
-              // One SamplePage instance serves /sample and /sample/:id.
-              ShellRoute(
-                builder: (context, state, child) => SamplePage(
-                  create: () => SamplePageFactory.create(deps),
-                  routeId: state.pathParameters['id'],
-                  child: child,
-                ),
-                routes: [
-                  GoRoute(
-                    name: GoRouterPage.sample.name,
-                    path: GoRouterPage.sample.path,
-                    pageBuilder: (context, state) => NoTransitionPage(
-                      key: state.pageKey,
-                      child: Builder(
-                        builder: (context) =>
-                            SamplePageScope.of(context).buildList(context),
-                      ),
-                    ),
-                    routes: [
-                      GoRoute(
-                        name: GoRouterPage.sampleDetail.name,
-                        path: GoRouterPage.sampleDetail.path,
-                        builder: (context, state) => Builder(
-                          builder: (context) =>
-                              SamplePageScope.of(context).buildDetail(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+              GoRoute(
+                name: GoRouterPage.sample.name,
+                path: GoRouterPage.sample.path,
+                pageBuilder: (context, state) => _samplePage(deps, state),
+              ),
+              GoRoute(
+                name: GoRouterPage.sampleDetail.name,
+                path: GoRouterPage.sampleDetail.path,
+                pageBuilder: (context, state) => _samplePage(deps, state),
               ),
             ],
           ),
@@ -151,5 +129,17 @@ GoRouter createGoRouter({
         ],
       ),
     ],
+  );
+}
+
+/// `/sample` and `/sample/:id` share one page key, so moving between them
+/// updates the same SamplePage instead of building a new one.
+Page<void> _samplePage(AppDependencies deps, GoRouterState state) {
+  return NoTransitionPage(
+    key: const ValueKey('sample'),
+    child: SamplePage(
+      create: () => SamplePageFactory.create(deps),
+      routeId: state.pathParameters['id'],
+    ),
   );
 }

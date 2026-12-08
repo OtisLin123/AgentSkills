@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_detail/sample_detail_view.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_list/sample_list_view.dart';
+import 'package:flutter_example/page/sample/sample_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../helpers/boot_app.dart';
 
@@ -11,27 +13,30 @@ Finder detailTitle(String text) => find.descendant(
   matchRoot: true,
 );
 
+String location(WidgetTester tester) => GoRouter.of(
+  tester.element(find.byType(SamplePage)),
+).routeInformationProvider.value.uri.path;
+
+Future<void> openFirst(WidgetTester tester) async {
+  await tester.tap(find.text('First'));
+  await tester.pumpAndSettle();
+  expect(detailTitle('First'), findsOneWidget);
+}
+
+void expectBackOnList(WidgetTester tester) {
+  expect(find.byType(SampleDetailView), findsNothing);
+  final tile = tester.widget<ListTile>(find.byKey(const Key('sample-item-1')));
+  expect(tile.selected, isFalse);
+  expect(location(tester), '/sample');
+}
+
 void main() {
-  testWidgets(
-    'narrow: list only; a tap drills down; back returns to the list',
-    (tester) async {
-      await bootApp(tester);
-      expect(find.byType(SampleListView), findsOneWidget);
-      expect(find.byType(SampleDetailView), findsNothing);
-
-      await tester.tap(find.text('First'));
-      await tester.pumpAndSettle();
-      expect(detailTitle('First'), findsOneWidget);
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(SampleDetailView), findsNothing);
-      final tile = tester.widget<ListTile>(
-        find.byKey(const Key('sample-item-1')),
-      );
-      expect(tile.selected, isFalse);
-    },
-  );
+  testWidgets('narrow: list only; a tap pushes the detail', (tester) async {
+    await bootApp(tester);
+    expect(find.byType(SampleListView), findsOneWidget);
+    expect(find.byType(SampleDetailView), findsNothing);
+    await openFirst(tester);
+  });
 
   testWidgets('wide: list and detail side by side; a tap loads in place', (
     tester,
@@ -104,5 +109,85 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Counter returned 2'), findsOneWidget);
+  });
+
+  testWidgets('narrow: the URL follows the selection', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+    expect(location(tester), '/sample/1');
+  });
+
+  testWidgets('narrow: AppBar back returns to the list', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expectBackOnList(tester);
+  });
+
+  testWidgets('narrow: Android back returns to the list', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expectBackOnList(tester);
+  });
+
+  testWidgets('narrow: iOS swipe back returns to the list', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    await tester.dragFrom(const Offset(5, 400), const Offset(390, 0));
+    await tester.pumpAndSettle();
+    expectBackOnList(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('narrow: the detail stays filled while it slides out', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(detailTitle('First'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('narrow → wide with the detail open shows both', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    setSize(tester, wide);
+    await tester.pumpAndSettle();
+    expect(find.byType(SampleListView), findsOneWidget);
+    expect(detailTitle('First'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('tapping the Sample tab again returns to the list', (
+    tester,
+  ) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    await tester.tap(find.byKey(const ValueKey('tab-sample')));
+    await tester.pumpAndSettle();
+    expectBackOnList(tester);
+  });
+
+  testWidgets('a deep link while alive selects in place', (tester) async {
+    await bootApp(tester);
+    await openFirst(tester);
+
+    GoRouter.of(tester.element(find.byType(SamplePage))).go('/sample/2');
+    await tester.pumpAndSettle();
+    expect(detailTitle('Second'), findsOneWidget);
+    final tile = tester.widget<ListTile>(
+      find.byKey(const Key('sample-item-2'), skipOffstage: false),
+    );
+    expect(tile.selected, isTrue);
   });
 }

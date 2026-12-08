@@ -15,13 +15,13 @@ abstract final class AppNavigator {
     AppGoRouter.instance.navigate(context: context, page: GoRouterPage.sample);
   }
 
-  /// Sample shell drill-down: the list.
+  /// The Sample list: clears the selection in the URL.
   static void showSampleList(BuildContext context) {
     AppGoRouter.instance.navigate(context: context, page: GoRouterPage.sample);
   }
 
-  /// Sample shell drill-down: the detail of [sampleId]. A shell Page has no
-  /// PageData; the id is the route parameter.
+  /// The Sample Page with [sampleId] selected. It is the same Page as the
+  /// list, so the id is a route parameter, not PageData.
   static void showSampleDetail(
     BuildContext context, {
     required String sampleId,

@@ -1,7 +1,7 @@
 enum GoRouterPage {
   splash(name: 'splash', path: '/splash'),
   sample(name: 'sample', path: '/sample'),
-  sampleDetail(name: 'sampleDetail', path: ':id'),
+  sampleDetail(name: 'sampleDetail', path: '/sample/:id'),
   sampleEdit(name: 'sampleEdit', path: '/sample-edit/:sampleId'),
   sampleCounter(name: 'sampleCounter', path: '/sample-counter'),
   setting(name: 'setting', path: '/setting');
