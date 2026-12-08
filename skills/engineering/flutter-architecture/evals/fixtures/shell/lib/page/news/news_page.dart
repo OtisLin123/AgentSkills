@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:news_app/app/locale/app_localizations.dart';
 
-import '../../app/locale/app_localizations.dart';
-
-/// The News tab root (`/news`). Placeholder until the news feature lands.
+/// Placeholder for the News tab until the feature is built.
 class NewsPage extends StatelessWidget {
   const NewsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const ValueKey('news_page'),
-      appBar: AppBar(title: Text(context.tr('news.title'))),
-      body: const SizedBox.shrink(),
-    );
+    return Scaffold(appBar: AppBar(title: Text('news_title'.tr(context))));
   }
 }

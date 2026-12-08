@@ -152,3 +152,16 @@ Gaps the agent reported:
 - SHELL-PAGE doesn't say the `ShellRoute` goes inside the existing News `StatefulShellBranch`.
 - `showNewsList` / `showNewsDetail` return `void`, but R-NAV-6 says `Future<void>`.
 - flutter-module doesn't say how to build a seeded BLoC for View tests.
+
+## rubric change — 2026-12-08 (reference app and slim rulebook, no new run)
+
+The standard is now a compiling reference app (FlutterSample upgraded) plus a slim rulebook whose rules link to it. The rule IDs changed, so the rubric was rewritten; iteration-1 to 6 scores are not comparable with what follows.
+- Fixture: rebuilt as the reference app's shell, ported the way `/flutter-bootstrap` now says (package `news_app`, tabs News and Setting, a placeholder `NewsPage`, `AppDependencies()` with no repositories, `'key'.tr(context)` with `en_US.json` / `zh_TW.json`, Loading / confirm / error dialogs, `ActionResult`, `ResultHolder`, `RouteExitListener`). The old shell's ShellRoute-era files and its android/ios folders are gone (cases run `flutter test` only). analyze clean, 1 test, checker 8 pass / 2 n/a.
+- Case: only the i18n line changed (`'key'.tr(context)`, `en_US.json`). The screens and the contract are the same.
+- Acceptance: boots `AppWidget` from `main.dart`; the fake builds failures with `ApiFailure.defaultFailure`; the raw-key check matches snake_case keys and `<key> not found`. The 「已儲存」 notice may be a dialog (the reference uses `AppConfirmDialog`), so A7, A8, A14 and A15 close it before leaving. A15 now expects the Loading dialog to block back (R-FLOW-1), not a View `PopScope`.
+- Rubric: 9 script checks for the 10 (script) rules, A1–A15, and 10 judge checks (J-LAYOUT, J-MODULES, J-CTRL, J-BLOC, J-PAGE, J-LISTDETAIL, J-FLOW, J-RESULT, J-ERRORS, J-TESTS). Each judge check names the reference file to read beside the case code. 34 checks.
+
+Validation:
+- A solution ported from the reference app's sample feature (news renames, 「已儲存」 as an `AppConfirmDialog` that stays, 完成 in the AppBar) passes analyze, its own 61 tests, the checker 10/10, and A1–A15. It was kept out of the repo.
+- That run found two acceptance bugs, now fixed. First, the shell starts in its first supported locale and ignores the device locale, so every zh_TW test had run in English; `boot` now calls `AppController.instance.setLocale(locale)`. Second, `find.byType(ButtonStyleButton)` matches nothing because the class is abstract, so the saved-notice dialog was never closed; it is now `find.bySubtype<ButtonStyleButton>()`.
+- Mutants: a hard-coded 「載入失敗」 fails A12; removing the Loading dialog from the save fails A14 and A15.

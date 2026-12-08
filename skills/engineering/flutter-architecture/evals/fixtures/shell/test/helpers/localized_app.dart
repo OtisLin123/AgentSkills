@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:news_app/app/locale/app_localizations.dart';
+import 'package:news_app/app/locale/supports_locale.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-/// Wraps [child] in a `MaterialApp` with the app's string tables, for View
-/// and widget tests. Pump it, then `pump()` once more so the tables load
-/// (`pumpAndSettle` never returns while a spinner is animating).
-Widget localizedApp(Widget child, {Locale locale = const Locale('en')}) =>
-    MaterialApp(
-      locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: Scaffold(body: child),
-    );
+/// Wraps a View in a `MaterialApp` with the app's string tables.
+/// Pump it, then `pump()` once more so the tables load.
+Widget localizedApp(Widget child, {Locale locale = const Locale('en', 'US')}) {
+  return MaterialApp(
+    locale: locale,
+    supportedLocales: SupportsLocale().getSupportLocaleList(),
+    localizationsDelegates: const [
+      AppLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+    ],
+    home: Scaffold(body: child),
+  );
+}

@@ -1,38 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:news_app/app/locale/app_localizations.dart';
 import 'package:go_router/go_router.dart';
 
-import '../app/locale/app_localizations.dart';
-
-/// Top-level tabs, in display order. The order matches the
-/// `StatefulShellRoute` branches in `go_router_config.dart`.
+/// Top-level tabs, in the order of the StatefulShellRoute branches.
 enum AppTab {
-  news(
-    icon: Icons.article_outlined,
-    selectedIcon: Icons.article,
-    labelKey: 'tab.news',
-  ),
-  settings(
-    icon: Icons.settings_outlined,
-    selectedIcon: Icons.settings,
-    labelKey: 'tab.settings',
-  );
+  news(icon: Icons.article, labelKey: 'tab_news'),
+  setting(icon: Icons.settings, labelKey: 'tab_setting');
 
-  const AppTab({
-    required this.icon,
-    required this.selectedIcon,
-    required this.labelKey,
-  });
+  const AppTab({required this.icon, required this.labelKey});
 
   final IconData icon;
-  final IconData selectedIcon;
   final String labelKey;
 }
 
-/// The TabBar scaffold around the `StatefulShellRoute.indexedStack` branches.
-///
-/// Switching tabs is shell plumbing (`goBranch` keeps each tab's stack), not a
-/// destination, so it stays inside the router layer. Re-selecting the current
-/// tab pops it back to its root.
 class AppTabShell extends StatelessWidget {
   const AppTabShell({super.key, required this.navigationShell});
 
@@ -51,10 +31,9 @@ class AppTabShell extends StatelessWidget {
         destinations: [
           for (final tab in AppTab.values)
             NavigationDestination(
-              key: ValueKey('tab_${tab.name}'),
+              key: ValueKey('tab-${tab.name}'),
               icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.selectedIcon),
-              label: context.tr(tab.labelKey),
+              label: tab.labelKey.tr(context),
             ),
         ],
       ),

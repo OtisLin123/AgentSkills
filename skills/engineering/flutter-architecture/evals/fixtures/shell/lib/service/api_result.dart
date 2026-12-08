@@ -1,6 +1,15 @@
-import 'package:flutter_either/flutter_either.dart';
+class ApiResult {
+  final String result;
+  final int? code;
+  final dynamic data;
 
-import 'api_failure.dart';
+  ApiResult({required this.result, required this.code, required this.data});
 
-/// What `ApiService` and repositories return (R-REPO-2).
-typedef ApiResult<E, T> = Either<ApiFailure<E>, T>;
+  factory ApiResult.fromJson(Map<String, dynamic>? json) {
+    return ApiResult(
+      result: json?['result'] ?? "",
+      code: json?['code'],
+      data: json?['data'],
+    );
+  }
+}

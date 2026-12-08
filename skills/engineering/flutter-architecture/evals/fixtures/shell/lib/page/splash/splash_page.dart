@@ -1,46 +1,38 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:news_app/app/locale/app_localizations.dart';
+import 'package:news_app/router/app_navigator.dart';
 
-import '../../app/app_dependencies.dart';
-import '../../app/locale/app_localizations.dart';
-import '../../router/app_navigator.dart';
-import 'splash_page_factory.dart';
-
-/// Shown on cold start; leaves for the first tab (News) once startup is done.
-///
-/// `StatefulWidget` only for lifecycle (R-PAGE-5): `initState` calls the
-/// factory once and starts the startup. No `setState`.
 class SplashPage extends StatefulWidget {
-  const SplashPage({super.key, required this.deps});
-
-  final AppDependencies deps;
+  const SplashPage({super.key});
 
   @override
-  State<SplashPage> createState() => _SplashPageState();
+  State<StatefulWidget> createState() => _SplashPageState();
 }
 
 class _SplashPageState extends State<SplashPage> {
+  Timer? _navigationTimer;
+
   @override
   void initState() {
     super.initState();
-    _start(SplashPageFactory(widget.deps).create());
+    _navigationTimer = Timer(Duration(seconds: 2), () {
+      if (!mounted) {
+        return;
+      }
+      AppNavigator.openNews(context);
+    });
   }
 
-  Future<void> _start(SplashStartup startup) async {
-    await startup();
-    if (!mounted) return;
-    await AppNavigator.openNews(context);
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: const ValueKey('splash_page'),
-      body: Center(
-        child: Text(
-          context.tr('app.title'),
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-      ),
-    );
+    return Scaffold(body: Center(child: Text('splash'.tr(context))));
   }
 }

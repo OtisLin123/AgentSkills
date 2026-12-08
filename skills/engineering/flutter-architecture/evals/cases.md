@@ -46,7 +46,7 @@ abstract class INewsRepository {
 - `AppDependencies` 的建構子變成 `AppDependencies({required INewsRepository newsRepository})`。
 - Mock repository 提供三則新聞，id 為 `1`、`2`、`3`。
 
-文字：所有畫面文字都走 i18n（`context.tr`），`assets/i18n/en.json` 和 `assets/i18n/zh_TW.json` 都要有。下表的文字是 **zh_TW** 的翻譯，英文翻譯自己決定。驗收測試會在 zh_TW 和 en 兩種語系下跑。
+文字：所有畫面文字都走 i18n（`'key'.tr(context)`），`assets/i18n/en_US.json` 和 `assets/i18n/zh_TW.json` 都要有。下表的文字是 **zh_TW** 的翻譯，英文翻譯自己決定。驗收測試會在 zh_TW 和 en 兩種語系下跑。
 
 畫面上的固定文字和 Key：
 

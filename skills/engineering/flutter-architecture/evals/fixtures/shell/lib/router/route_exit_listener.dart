@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 /// Calls [onExit] once the route holding [child] has fully left: after its
 /// exit transition (pop animation, iOS swipe), when the content is disposed.
 ///
-/// A shell Page wraps its narrow detail route in this, so clearing the detail
-/// module waits until the leaving page is off screen (R-NAV-2).
+/// SamplePage wraps its narrow detail page in this, so clearing the detail
+/// module waits until the leaving page is off screen.
 class RouteExitListener extends StatefulWidget {
   const RouteExitListener({
     super.key,

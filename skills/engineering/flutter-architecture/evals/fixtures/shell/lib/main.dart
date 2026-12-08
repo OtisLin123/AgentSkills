@@ -1,9 +1,102 @@
-import 'package:flutter/widgets.dart';
-
-import 'app/app.dart';
-import 'app/app_dependencies.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:news_app/app/app_dependencies.dart';
+import 'package:news_app/app/app_shell/app_shell_bloc.dart';
+import 'package:news_app/app/app_shell/app_shell_state.dart';
+import 'package:news_app/app/controller/app_controller.dart';
+import 'package:news_app/app/locale/app_localizations.dart';
+import 'package:news_app/app/locale/supports_locale.dart';
+import 'package:news_app/router/go_router_config.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(App(deps: AppDependencies.fromEnvironment()));
+  runApp(AppWidget(deps: AppDependencies.fromEnvironment()));
+}
+
+class AppWidget extends StatefulWidget {
+  const AppWidget({super.key, required this.deps, this.initialLocation});
+
+  final AppDependencies deps;
+
+  /// Tests start anywhere: `AppWidget(deps: deps, initialLocation: '/news')`.
+  final String? initialLocation;
+
+  @override
+  State<StatefulWidget> createState() => _AppWidgetState();
+}
+
+class _AppWidgetState extends State<AppWidget> {
+  late final GoRouter _router = createGoRouter(
+    deps: widget.deps,
+    initialLocation: widget.initialLocation,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    AppController.instance.init(
+      appShellBloc: AppShellBloc(
+        AppShellState(locale: SupportsLocale().getSupportLocaleList().first),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    AppController.instance.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AppShellBloc, AppShellState>(
+      bloc: AppController.instance.appShellBloc,
+      builder: (event, state) {
+        return MaterialApp.router(
+          builder: (context, child) {
+            final TextScaler scaler = MediaQuery.textScalerOf(context);
+            return MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: scaler.clamp(
+                  minScaleFactor: 0.9,
+                  maxScaleFactor: 2,
+                ),
+              ),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: const SystemUiOverlayStyle(
+                  systemStatusBarContrastEnforced: true,
+                  systemNavigationBarColor: Colors.white,
+                  systemNavigationBarDividerColor: Colors.white,
+                  systemNavigationBarIconBrightness: Brightness.dark,
+                  statusBarIconBrightness: Brightness.dark,
+                ),
+                child: child!,
+              ),
+            );
+          },
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: SupportsLocale().getSupportLocaleList(),
+          localeResolutionCallback: (deviceLocale, supportedLocales) {
+            for (var locale in supportedLocales) {
+              if (state.locale.toLanguageTag() == locale.toLanguageTag()) {
+                return state.locale;
+              }
+            }
+            return supportedLocales.first;
+          },
+          routerConfig: _router,
+          title: 'News App',
+          debugShowCheckedModeBanner: false,
+        );
+      },
+    );
+  }
 }

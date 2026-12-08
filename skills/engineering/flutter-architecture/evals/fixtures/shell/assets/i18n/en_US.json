@@ -1,0 +1,16 @@
+{
+  "splash": "Splash",
+  "tab_news": "News",
+  "tab_setting": "Settings",
+  "server_error": "Something went wrong. Please try again.",
+  "retry": "Retry",
+  "error_title": "Error",
+  "common_cancel": "Cancel",
+  "common_confirm": "Confirm",
+  "common_ok": "OK",
+  "common_got_it": "Got it",
+  "setting_title": "Settings",
+  "setting_language_en": "English",
+  "setting_language_zh": "繁體中文",
+  "news_title": "News"
+}

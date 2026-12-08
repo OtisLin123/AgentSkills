@@ -7,11 +7,9 @@ Script checks run the two helpers from the skill directory against `case-<id>/`:
 
 A check that groups several rule IDs passes only when every listed rule is `PASS` or `N/A`.
 
-## news
+Judge checks read the case code side by side with the reference file named in the check (`reference/...`). The reference app is the expected shape: a difference from it is a fail when it breaks the listed rules, and a note otherwise. Never pass a judge check without opening the reference file.
 
-### S-LAYOUT
-grader: script
-pass: check_rules R-LAY-1, R-LAY-2 pass
+## news
 
 ### S-DEPS
 grader: script
@@ -19,43 +17,27 @@ pass: check_rules R-DEP-1, R-DEP-2 pass
 
 ### S-LAYERS
 grader: script
-pass: check_rules R-LAYER-1, R-LAYER-2, R-LAYER-3 pass
+pass: check_rules R-LAYER-1 passes
 
-### S-VIEW
+### S-EFFECTS
 grader: script
-pass: check_rules R-VIEW-1 – R-VIEW-6 and R-LOCAL-1 pass
+pass: check_rules R-VIEW-2 passes
 
-### S-CTRL
+### S-INJECT
 grader: script
-pass: check_rules R-CTRL-1, R-CTRL-3, R-CTRL-8 pass
+pass: check_rules R-PAGE-3 passes
 
-### S-BLOC
+### S-LOCAL
 grader: script
-pass: check_rules R-BLOC-1, R-BLOC-2, R-STATE-1, R-STATE-2 pass
-
-### S-PAGE
-grader: script
-pass: check_rules R-PAGE-4, R-PAGE-5, R-RESP-1 pass
-
-### S-NAV
-grader: script
-pass: check_rules R-NAV-5, R-NAV-6, R-NAV-9 pass
-
-### S-DATA
-grader: script
-pass: check_rules R-UC-1, R-REPO-1, R-REPO-2, R-ERR-1, R-EITHER-1, R-EITHER-2, R-SEC-1 pass
-
-### S-COMP
-grader: script
-pass: check_rules R-COMP-1 – R-COMP-4 pass
-
-### S-TESTS
-grader: script
-pass: check_rules R-TEST-1, R-TEST-3 pass
+pass: check_rules R-LOCAL-1 passes
 
 ### S-I18N
 grader: script
 pass: check_rules R-I18N-1, R-I18N-2 pass
+
+### S-DATA
+grader: script
+pass: check_rules R-EITHER-1, R-SEC-1 pass
 
 ### S-ANALYZE
 grader: script
@@ -125,30 +107,52 @@ pass: run_acceptance A14 — tapping 「完成」 while a save is in flight neve
 grader: script
 pass: run_acceptance A15 — a system back while a save is in flight does not leave the edit page; once the save completes, back leaves and the detail shows the new title
 
+### J-LAYOUT
+grader: judge
+reference: reference/lib/
+pass: files sit where the reference puts files of the same role; each module folder has one View, one Controller and one `bloc/`; the edit page's PageData and PageResultData are in `lib/feature/news/domain/model/` (R-LAY-1, R-LAY-2, R-LAY-3)
+
 ### J-MODULES
 grader: judge
-pass: list and detail are separate modules, each passing the one-sentence test (R-MOD-1); they never reference each other (R-MOD-2)
+reference: reference/lib/feature/sample/presentation/sample_list/, sample_detail/, sample_edit/
+pass: list, detail and edit are separate modules, each passing the one-sentence test, never referencing each other (R-MOD-1, R-MOD-2); Views are StatelessWidgets on `BlocBuilder(bloc: controller.bloc)` with Controller + output callbacks, no navigation, no logic beyond rendering and their own action flow (R-VIEW-1, R-VIEW-3, R-VIEW-4, R-VIEW-5); the title field is a leaf widget that forwards each change to the Controller (R-LOCAL-2, R-LOCAL-3)
+
+### J-CTRL
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_edit/sample_edit_controller.dart, sample_list/sample_list_controller.dart
+pass: plain-class Controllers taking BLoC and converter; save is awaitable and returns `ActionResult` with `errorKey`; loads are fire-and-forget; selection is sync; the detail fetches nothing in `init()`; no getter read back right after its own intent (R-CTRL-1 – R-CTRL-7)
+
+### J-BLOC
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_list/bloc/
+pass: `<Module><Verb>Event` names, `onDone` Completer on every async event with a `void` success side, handler order inProgress → UseCase → isLeft/isRight → complete → emit; one state class with `copyWith`, `LoadStatus` only when loading; dialogs and navigation never in state (R-BLOC-1 – R-BLOC-4, R-STATE-1, R-STATE-2)
 
 ### J-PAGE
 grader: judge
-pass: the News Page only composes and coordinates (R-PAGE-1, R-PAGE-2); `selectedId` lives in a Page BLoC (R-PAGE-3, R-NAV-2)
+reference: reference/lib/page/sample/sample_page.dart, sample_page_controller.dart, sample_page_factory.dart; reference/lib/router/go_router_config.dart
+pass: coordination (select, refresh after an edit, init/dispose of the module Controllers) lives in `NewsPageController`; the Page widget does only context work (R-PAGE-1, R-PAGE-2); route builders pass `create: () => createXxxPageController(deps)`, a top-level function in `<page>_page_factory.dart`, called once by the Page, which disposes what it created (R-PAGE-4, R-PAGE-5, R-COMP-2, R-COMP-3)
 
-### J-SHELL
+### J-LISTDETAIL
 grader: judge
-pass: `/news` and `/news/:id` are one ShellRoute Page that handles route-id changes in `didUpdateWidget` and reconciles wide → narrow in a post-frame callback, keeps the child Navigator mounted offstage in wide, and clears the detail on narrow back only after the detail route has left (`RouteExitListener`) (R-NAV-1, R-NAV-2, R-NAV-3b); child routes reach the Page's Controllers through its scope (R-COMP-5)
+reference: reference/lib/page/sample/sample_page.dart; reference/lib/router/go_router_config.dart (`_samplePage`)
+pass: `/news` and `/news/:id` are sibling routes sharing one page key; the Page owns the selection, keeps the URL in step, and applies outside URL changes in `didUpdateWidget` (R-NAV-3); wide is a Row, narrow is the Page's own Navigator under `NavigatorPopHandler`, clearing the selection in `onDidRemovePage` and the detail after `RouteExitListener` (R-RESP-2, R-RESP-3); the breakpoint comes only from `AppLayout` (R-RESP-1); no ShellRoute, no InheritedWidget scope; the edit page is on the root navigator with its own top-level path (R-NAV-4)
+
+### J-FLOW
+grader: judge
+reference: reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart (`_onSaveTap`), reference/lib/page/sample_edit/sample_edit_page.dart (`_onSaved`)
+pass: the save runs Loading → await Controller → close Loading → `AppErrorDialog` on failure or the output callback on success; the Page writes the holder first, then shows 「已儲存」 and stays (R-FLOW-1); nothing but the Loading dialog blocks leaving: no `PopScope(canPop: false)` elsewhere, no `isSaving` gate, no wait-only event (R-NAV-6); feedback and navigation follow awaits, never state (R-BLOC-4)
 
 ### J-RESULT
 grader: judge
-pass: the edit page returns a typed PageResult through `AppNavigator` with a `ResultHolder`, writes the holder when the result changes, has a declared back value, uses no `PopScope` to return a result, and its close method goes to the parent when there is nothing to pop (R-NAV-5, R-NAV-7, R-NAV-8); while a save is in flight the edit module disables Done and blocks back with `PopScope(canPop: !isSaving)`, the only `PopScope`, with no wait-only BLoC event (R-PAGE-7, R-NAV-8); any import of the edit Page from the News Page is its `model/` only (R-DEP-1); it is on the root navigator (R-NAV-4)
-
-### J-EFFECTS
-grader: judge
-pass: load status and errors are state; save feedback and navigation come from awaiting Controller results (R-BLOC-4, R-CTRL-2); detail does no fetch in `init()` (R-CTRL-7)
+reference: reference/lib/router/app_navigator.dart (`openSampleEdit`, `closeSampleEdit`), reference/lib/feature/sample/domain/model/
+pass: navigation goes only through typed `AppNavigator` methods, called only by Pages (R-NAV-1); `openNewsEdit` returns `popped ?? holder.value ?? unchanged` and the caller never gets `null` (R-NAV-5); `closeNewsEdit` falls back to `/news` when nothing can be popped (R-NAV-2); results are only for the cross-Page edit flow (R-NAV-7); a cold deep link gets PageData from the path with a fresh holder (R-NAV-8)
 
 ### J-ERRORS
 grader: judge
-pass: UseCases pass `ApiFailure<NewsApiError>` through unchanged (R-UC-3); test doubles are fakes that can return Left, not the mock repository (R-TEST-2)
+reference: reference/lib/repository/, reference/lib/feature/sample/domain/usecase/, reference/lib/service/domain/usecase/sample_api_error_convert_usecase.dart
+pass: `NewsApiError` and its converter in `lib/service/domain/` (R-ERR-2); UseCases pass `ApiFailure` through unchanged and map DTO → entity (R-ERR-1, R-UC-1, R-UC-2); BLoCs take UseCases, UseCases take repository interfaces, no layer skipped (R-LAYER-2 – R-LAYER-4); the converter's `message` is the only enum → key step, and Views never see an error enum (R-I18N-3); repository layout, mock vs remote chosen only in `app_dependencies.dart` (R-REPO-1, R-REPO-2, R-COMP-1)
 
-### J-I18N
+### J-TESTS
 grader: judge
-pass: display text exists only in widgets; BLoC state, Controllers, UseCases and entities carry enums, which the View maps to keys (R-I18N-3); keys follow `<feature>.<module>.<meaning>` / `<page>.<meaning>` (section 12)
+reference: reference/test/, ARCHITECTURE.md section 12
+pass: every required test in the section 12 table exists (UseCase, BLoC, View, Page Controller, Page with every way of leaving and the exact `openNewsEdit` result) (R-TEST-1); doubles are fakes that can return Left, never the app's mock, and fake Controllers `implements` the real one (R-TEST-2); no golden tests (R-TEST-3)

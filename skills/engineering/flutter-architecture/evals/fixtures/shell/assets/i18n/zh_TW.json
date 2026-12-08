@@ -1,7 +1,16 @@
 {
-  "app.title": "News",
-  "tab.news": "新聞",
-  "tab.settings": "設定",
-  "news.title": "新聞",
-  "settings.title": "設定"
+  "splash": "啟動中",
+  "tab_news": "新聞",
+  "tab_setting": "設定",
+  "server_error": "發生錯誤，請再試一次。",
+  "retry": "重試",
+  "error_title": "錯誤",
+  "common_cancel": "取消",
+  "common_confirm": "確認",
+  "common_ok": "確定",
+  "common_got_it": "知道了",
+  "setting_title": "設定",
+  "setting_language_en": "English",
+  "setting_language_zh": "繁體中文",
+  "news_title": "新聞"
 }

@@ -8,12 +8,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:news_app/app/app.dart';
 import 'package:news_app/app/app_dependencies.dart';
+import 'package:news_app/app/controller/app_controller.dart';
+import 'package:news_app/main.dart';
 import 'package:news_app/repository/domain/model/news_dto.dart';
 import 'package:news_app/repository/i_news_repository.dart';
 import 'package:news_app/service/api_failure.dart';
-import 'package:news_app/service/domain/enum/http_api_error.dart';
 import 'package:news_app/service/domain/enum/news_api_error.dart';
 
 class FakeNewsRepository implements INewsRepository {
@@ -29,8 +29,8 @@ class FakeNewsRepository implements INewsRepository {
   /// When set, updateNews waits for it: a save that is still in flight.
   Completer<void>? holdUpdate;
 
-  ApiFailure<NewsApiError> _failure() => const ApiFailure(
-      httpError: HttpApiError.unknown, error: NewsApiError.unknown);
+  ApiFailure<NewsApiError> _failure() =>
+      ApiFailure.defaultFailure(unknownError: NewsApiError.unknown);
 
   @override
   Future<Either<ApiFailure<NewsApiError>, List<NewsDto>>> getNewsList() async {
@@ -75,9 +75,9 @@ Finder itemShows(String id, String text) => find.descendant(
 
 const zhTW = Locale('zh', 'TW');
 
-/// A Text showing a string-table key instead of its translation
-/// (`news.list.retry`): the key is missing from that locale's table.
-final rawKey = RegExp(r'^[a-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$');
+/// A Text showing a string-table key instead of its translation: the key
+/// itself (`news_list_retry`) or the shell's `<key> not found`.
+final rawKey = RegExp(r'^[a-z][a-z0-9]*(_[a-z0-9]+)+$|^\S+ not found$');
 void expectNoRawKeys(WidgetTester t) {
   final shown = t
       .widgetList<Text>(find.byType(Text))
@@ -99,8 +99,11 @@ Future<FakeNewsRepository> boot(WidgetTester t,
   t.platformDispatcher.localeTestValue = locale;
   addTearDown(t.platformDispatcher.clearAllTestValues);
   final r = repo ?? FakeNewsRepository();
-  await t.pumpWidget(App(
+  await t.pumpWidget(AppWidget(
       deps: AppDependencies(newsRepository: r), initialLocation: location));
+  // The shell starts in its first supported locale and ignores the device
+  // locale, so switch through its own API, as the Setting page does.
+  AppController.instance.setLocale(locale);
   await t.pumpAndSettle();
   return r;
 }
@@ -121,6 +124,17 @@ Future<void> platformDeepLink(WidgetTester t, String location) async {
       'pushRouteInformation', <String, dynamic>{'location': location}));
   await t.binding.defaultBinaryMessenger
       .handlePlatformMessage('flutter/navigation', msg, (_) {});
+  await t.pumpAndSettle();
+}
+
+/// The 「已儲存」 notice may be a dialog the user closes, or a snackbar.
+/// Close it when it is a dialog, so the edit page is on top again.
+Future<void> closeSavedNotice(WidgetTester t) async {
+  final dialog = find.byType(Dialog);
+  if (dialog.evaluate().isEmpty) return;
+  final button = find.descendant(of: dialog, matching: find.bySubtype<ButtonStyleButton>());
+  if (button.evaluate().isEmpty) return;
+  await t.tap(button.last);
   await t.pumpAndSettle();
 }
 
@@ -225,6 +239,8 @@ void main() {
     expect(r.updateCalls, 1);
     expect(r.store['1']!.title, 'New 1');
 
+    await closeSavedNotice(t);
+    expect(field, findsOneWidget, reason: 'save stays on the edit page');
     await tapAndSettle(t, find.text('完成'));
     expect(field, findsNothing);
     expect(detailShows('New 1'), findsOneWidget);
@@ -240,6 +256,7 @@ void main() {
     await tapAndSettle(t, find.text('編輯'));
     await t.enterText(find.byKey(const Key('news-edit-title')), 'Saved 2');
     await tapAndSettle(t, find.text('儲存'));
+    await closeSavedNotice(t);
 
     await systemBack(t);
     expect(find.byKey(const Key('news-edit-title')), findsNothing);
@@ -343,8 +360,9 @@ void main() {
 
     gate.complete();
     await t.pumpAndSettle();
+    await closeSavedNotice(t);
     if (field.evaluate().isNotEmpty) {
-      // Done was disabled during the save: leave now that it finished.
+      // Done was blocked during the save: leave now that it finished.
       await tapAndSettle(t, find.text('完成'));
     }
     expect(field, findsNothing);
@@ -366,17 +384,18 @@ void main() {
     await t.tap(find.text('儲存'));
     await t.pump();
     await t.pump();
-    // System back (Android back; iOS swipe goes through the same PopScope).
+    // System back (Android back). The Loading dialog blocks it (R-FLOW-1).
     await t.binding.handlePopRoute();
     // Frame by frame: pumpAndSettle would never settle with the spinner.
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(field, findsOneWidget,
-        reason: 'leaving is blocked while the save runs (R-PAGE-7)');
+        reason: 'leaving is blocked while the save runs (R-FLOW-1)');
 
     gate.complete();
     await t.pumpAndSettle();
+    await closeSavedNotice(t);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(field, findsNothing, reason: 'back works once the save finished');

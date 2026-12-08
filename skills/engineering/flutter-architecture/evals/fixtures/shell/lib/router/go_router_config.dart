@@ -1,79 +1,95 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:news_app/app/app_dependencies.dart';
+import 'package:news_app/page/news/news_page.dart';
+import 'package:news_app/page/setting/setting_page.dart';
+import 'package:news_app/page/splash/splash_page.dart';
+import 'package:news_app/router/app_go_router.dart';
+import 'package:news_app/router/app_tab_shell.dart';
+import 'package:news_app/router/go_router_page.dart';
 import 'package:go_router/go_router.dart';
 
-import '../app/app_dependencies.dart';
-import '../page/news/news_page.dart';
-import '../page/settings/settings_page.dart';
-import '../page/splash/splash_page.dart';
-import 'app_go_router.dart';
-import 'app_tab_shell.dart';
-import 'go_router_page.dart';
-
-/// Builds the app's [GoRouter]. One instance per `App`.
-///
-/// Route builders only build the Page widget from route parameters and the
-/// shell child (R-COMP-3). Page factories run inside each Page's
-/// `State.initState`, never here (R-COMP-2).
-class GoRouterConfig {
-  GoRouterConfig({required this.deps, required String initialLocation}) {
-    router = GoRouter(
-      navigatorKey: rootNavigatorKey,
-      initialLocation: initialLocation,
-      routes: [
-        GoRoute(
-          path: AppRoutePath.root,
-          redirect: (context, state) => AppRoutePath.splash,
-        ),
-        GoRoute(
-          path: AppRoutePath.splash,
-          parentNavigatorKey: rootNavigatorKey,
-          pageBuilder: (context, state) =>
-              GoRouterPage.noTransition(state, SplashPage(deps: deps)),
-        ),
-        StatefulShellRoute.indexedStack(
-          parentNavigatorKey: rootNavigatorKey,
-          builder: (context, state, navigationShell) =>
-              AppTabShell(navigationShell: navigationShell),
-          // Branch order matches AppTab.values.
-          branches: [
-            StatefulShellBranch(
-              navigatorKey: _newsNavigatorKey,
-              routes: [
-                GoRoute(
-                  path: AppRoutePath.news,
-                  pageBuilder: (context, state) =>
-                      GoRouterPage.noTransition(state, const NewsPage()),
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              navigatorKey: _settingsNavigatorKey,
-              routes: [
-                GoRoute(
-                  path: AppRoutePath.settings,
-                  pageBuilder: (context, state) =>
-                      GoRouterPage.noTransition(state, const SettingsPage()),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-    );
+class _RouteLogger extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final from = previousRoute?.settings.name ?? 'unknown';
+    final to = route.settings.name ?? 'dialog/overlay';
+    if (kDebugMode) {
+      debugPrint('🌐 路由推送: $from -> $to');
+    }
   }
 
-  final AppDependencies deps;
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    final from = route.settings.name ?? 'dialog/overlay';
+    final to = previousRoute?.settings.name ?? 'unknown';
+    if (kDebugMode) {
+      debugPrint('🔙 路由弹出: $from -> $to');
+    }
+  }
 
-  /// Independent flows (login, checkout, modal forms) set this as their
-  /// `parentNavigatorKey` so they cover the TabBar (R-NAV-4).
-  final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
-    debugLabel: 'root',
-  );
-  final GlobalKey<NavigatorState> _newsNavigatorKey = GlobalKey<NavigatorState>(
-    debugLabel: 'news',
-  );
-  final GlobalKey<NavigatorState> _settingsNavigatorKey =
-      GlobalKey<NavigatorState>(debugLabel: 'settings');
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (kDebugMode) {
+      debugPrint(
+        '🔄 路由替换: ${oldRoute?.settings.name} -> ${newRoute?.settings.name}',
+      );
+    }
+  }
 
-  late final GoRouter router;
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (kDebugMode) {
+      debugPrint('🗑️ 路由移除: ${route.settings.name}');
+    }
+  }
+}
+
+/// Route builders only build the Page. They hand it a `create` function;
+/// the Page calls it once, so builder re-runs never rebuild Controllers.
+GoRouter createGoRouter({
+  required AppDependencies deps,
+  String? initialLocation,
+}) {
+  return GoRouter(
+    navigatorKey: AppGoRouter.navigatorKey,
+    initialLocation: initialLocation ?? GoRouterPage.splash.path,
+    observers: [_RouteLogger()],
+    redirect: (context, state) {
+      return null;
+    },
+    routes: [
+      GoRoute(
+        name: GoRouterPage.splash.name,
+        path: GoRouterPage.splash.path,
+        builder: (context, state) => SplashPage(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppTabShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                name: GoRouterPage.news.name,
+                path: GoRouterPage.news.path,
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(key: state.pageKey, child: NewsPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                name: GoRouterPage.setting.name,
+                path: GoRouterPage.setting.path,
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(key: state.pageKey, child: SettingPage()),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
 }
