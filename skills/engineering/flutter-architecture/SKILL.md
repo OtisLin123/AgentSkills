@@ -1,17 +1,24 @@
 ---
 name: flutter-architecture
-description: The architecture standard for Flutter apps built with the flutter-* skills — folder layout, import rules, the Module (View + Controller + BLoC) and Page contracts, responsive composition, navigation, composition root, error flow, and required tests, each as a numbered rule. Use when building, reviewing, or grading Flutter code in this style, when deciding where a Flutter file or piece of state belongs, or when another flutter-* skill needs the rules.
+description: The architecture standard for Flutter apps built with the flutter-* skills — principles for folder layout, imports, the Module (View + Controller + BLoC) and Page contracts, write flows, responsive composition, navigation and results, composition, error flow, and tests, each linked to a compiling reference app. Use when building, reviewing, or grading Flutter code in this style, when deciding where a Flutter file or piece of state belongs, or when another flutter-* skill needs the rules.
 ---
 
 # Flutter Architecture
 
-[ARCHITECTURE.md](ARCHITECTURE.md) is the single source of truth. It overrides FlutterSample and anything a `flutter-*` skill says from memory.
+Two parts, used together:
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): the principles and why, with rule IDs (`R-PAGE-2`, `R-FLOW-1`, …).
+- [reference/](reference/): a compiling app with passing tests that shows every detail: file names, signatures, flow order, tests.
 
 ## Use
 
-1. Read the sections the task touches. The rule IDs (`R-VIEW-1`, `R-NAV-2`, …) are what code review and eval grading cite, so cite them back when explaining a choice.
-2. Glossary terms (Feature, Module, View, Controller, Page, Page factory, Leaf widget, …) are exact. Do not swap in "screen", "component", or "page controller" loosely.
-3. Navigation rules were verified by a prototype (section 11). If code you write cannot satisfy one, say so instead of quietly working around it.
-4. When a feature needs another feature's code, follow the cross-feature procedure (R-XF). Decide it yourself; don't ask.
-5. When a case isn't covered, pick the reading closest to the stated principles (persistent display → state; one-off effects → Completer; coordination → Page; local state → leaf widgets only) and flag the gap so the document can be extended.
-6. To check code against every **(script)** rule at once, run [scripts/check_rules.py](scripts/check_rules.py) `<project-root>`. It prints `PASS` / `FAIL` / `N/A` per rule with `file:line` evidence. `/flutter-code-review` and eval grading use the same script, so a rule's check changes in one place. When you change a (script) rule in `ARCHITECTURE.md`, update its check there too.
+1. Find what you are writing in section 1 of `ARCHITECTURE.md` ("Where to look") and open the reference file it names. Copy its shape: names, structure, order of calls. Read the rules of the section you are in.
+2. Cite rule IDs when explaining a choice. Code review and eval grading cite them back.
+3. Glossary terms are exact (Feature, Module, View, Controller, Page, Page Controller, Page factory, ResultHolder, ActionResult, Leaf widget). Do not swap in "screen" or "component".
+4. When a feature needs another feature's code, follow R-XF. Decide it yourself; don't ask.
+5. When neither the rules nor the reference app cover a case, pick the reading closest to the principles (what stays on screen → state; what happens once → after an await; coordination → the Page Controller; dependencies → constructors; local state → leaf widgets) and say so, so the rulebook and the reference app can be extended together.
+6. Run [scripts/check_rules.py](scripts/check_rules.py) `<project-root>` for the few **(script)** rules: imports, event adding outside Controllers, state listeners, context lookups, local state in Pages and Views, hard-coded text and missing i18n keys, `fold` and `!`, secrets. Add `--run-flutter` to also run `flutter analyze` and `flutter test`. Every **(judge)** rule is checked by reading the code against the rule and the reference file.
+
+## Changing the standard
+
+Change the reference app and `ARCHITECTURE.md` in the same commit, and keep `flutter test` green in `reference/`. When a (script) rule changes, update its check in `check_rules.py` and run the script on `reference/`: it must pass.
