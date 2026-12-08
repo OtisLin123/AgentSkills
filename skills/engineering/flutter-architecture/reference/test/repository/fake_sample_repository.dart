@@ -27,6 +27,10 @@ class FakeSampleRepository implements ISampleRepository {
   Completer<void>? holdUpdate;
 
   int listCalls = 0;
+
+  /// Every `fetchSample`, from any screen: the detail module and the editor
+  /// both fetch one item. To check that a step reloaded nothing, read the
+  /// count just before that step and compare with it after.
   int detailCalls = 0;
   int updateCalls = 0;
 

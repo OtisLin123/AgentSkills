@@ -180,3 +180,29 @@ Validation:
 - A solution ported from the reference app's sample feature (news renames, 「已儲存」 as an `AppConfirmDialog` that stays, 完成 in the AppBar) passes analyze, its own 61 tests, the checker 10/10, and A1–A15. It was kept out of the repo.
 - That run found two acceptance bugs, now fixed. First, the shell starts in its first supported locale and ignores the device locale, so every zh_TW test had run in English; `boot` now calls `AppController.instance.setLocale(locale)`. Second, `find.byType(ButtonStyleButton)` matches nothing because the class is abstract, so the saved-notice dialog was never closed; it is now `find.bySubtype<ButtonStyleButton>()`.
 - Mutants: a hard-coded 「載入失敗」 fails A12; removing the Loading dialog from the save fails A14 and A15.
+
+## iteration-7 — 2026-12-08
+
+model: claude-opus-5-5 · harness: claude-code (desktop), general-purpose subagent
+total: 34/34 (first run on the new rubric; iteration-6's 36/36 is not comparable)
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| news | 34/34 | — |
+
+notes: first run with the reference app. The agent's code is the reference with renames: diffs against `sample_page.dart`, `app_navigator.dart`, `sample_edit_view.dart` and `sample_list_controller.dart` show only the case's differences (contract names, a fixed 「載入失敗」 heading, no refresh/counter buttons). 63 of the agent's own tests pass; checker 10/10 on its first run.
+
+Choices the reference does not show:
+- 「已儲存」 is a SnackBar in a `ScaffoldMessenger` local to the edit Page (through a `GlobalKey`), because a dialog would cover 完成. FlutterSample's default is a success dialog; decision 9 lets the Page choose.
+- 完成 closes with `holder.value ?? unchanged()`; the reference's close always builds a new result.
+- A write that sends the whole DTO maps entity → DTO in the UseCase; the reference only sends `id` + `title`.
+
+Gaps the agent reported:
+- No reference for "save and stay" feedback that does not block (SnackBar vs dialog).
+- R-CTRL-5 shows the converter's message; a spec that wants a fixed failure heading has no rule for adding one above `errorKey`.
+- The fixture's `bootApp` (takes `deps`, returns void) differs from the reference's (builds the fake, returns it).
+- The reference fake's `detailCalls` also counts the editor's own fetch, which matters for "no reload" assertions.
+- The prompt's 「都要等儲存結束才有作用」 can read as "blocked" or "queued"; the agent chose blocked, per R-FLOW-1 / R-NAV-6, which is what A14/A15 accept.
+- flutter-page says to copy SamplePage's layout "as is", but its AppBar has sample-only actions.
+
+Decision (user, 2026-12-08): how a Page reports a save it stays on (a dialog, a SnackBar) is the Page's choice. R-FLOW-1 now says so; the SnackBar in iteration-7 is fine.

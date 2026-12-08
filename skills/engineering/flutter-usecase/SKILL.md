@@ -31,6 +31,6 @@ The constructor takes repository **interfaces** only. `call(...)` awaits the rep
 
 ### 4. Tests and the fake
 
-If the repository has no fake yet, write `test/repository/fake_<name>_repository.dart` like [fake_sample_repository.dart](../flutter-architecture/reference/test/repository/fake_sample_repository.dart): it implements the interface, returns Left when an error field is set, counts calls, and can hold a call in flight with a `Completer`. BLoC, View and Page tests reuse it (R-TEST-2). Cover Right (the mapping, field by field) and Left (the same `ApiFailure` comes back).
+If the repository has no fake yet, write `test/repository/fake_<name>_repository.dart` like [fake_sample_repository.dart](../flutter-architecture/reference/test/repository/fake_sample_repository.dart): it implements the interface, returns Left when an error field is set, counts calls, and can hold a call in flight with a `Completer`. BLoC, View and Page tests reuse it (R-TEST-2). If `test/helpers/boot_app.dart` still takes `deps` (a fresh shell has no fake to build), change it to the reference's [boot_app.dart](../flutter-architecture/reference/test/helpers/boot_app.dart): it builds this fake, boots the app on it, and returns it so Page tests can set errors and read call counts. Cover Right (the mapping, field by field) and Left (the same `ApiFailure` comes back).
 
 **Done when:** `flutter test` passes for this file.

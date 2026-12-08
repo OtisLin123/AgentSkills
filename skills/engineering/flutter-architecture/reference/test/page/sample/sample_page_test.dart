@@ -107,6 +107,26 @@ void main() {
     expect(detailTitle('Renamed'), findsOneWidget);
   });
 
+  testWidgets('leaving the editor without a save reloads nothing', (
+    tester,
+  ) async {
+    final repository = await bootApp(tester);
+    await tester.tap(find.text('First'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    // The editor fetched the item too, so count from here, not from boot.
+    final listBefore = repository.listCalls;
+    final detailBefore = repository.detailCalls;
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('sample-edit-title')), findsNothing);
+    expect(repository.listCalls, listBefore);
+    expect(repository.detailCalls, detailBefore);
+  });
+
   testWidgets('the counter result comes back to the caller', (tester) async {
     await bootApp(tester);
     await tester.tap(find.text('Counter'));
