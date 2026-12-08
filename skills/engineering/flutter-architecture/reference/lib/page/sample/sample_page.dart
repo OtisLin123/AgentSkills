@@ -6,21 +6,24 @@ import 'package:flutter_example/feature/sample/presentation/sample_detail/sample
 import 'package:flutter_example/feature/sample/presentation/sample_list/sample_list_view.dart';
 import 'package:flutter_example/router/app_navigator.dart';
 import 'package:flutter_example/router/route_exit_listener.dart';
+import 'package:flutter_example/widget/app_error_dialog.dart';
+import 'package:flutter_example/widget/loading_dialog.dart';
 import 'bloc/sample_page_bloc.dart';
 import 'bloc/sample_page_state.dart';
-import 'sample_page_factory.dart';
+import 'sample_page_controller.dart';
 
 /// `/sample` and `/sample/:id`. The Page decides the layout:
 /// - wide: list and detail side by side;
 /// - narrow: the list, and the detail pushed on the Page's own Navigator.
 ///
 /// The Page builds both module Views itself and hands them their Controllers
-/// through the constructor, in either layout.
+/// through the constructor, in either layout. The logic lives in
+/// [SamplePageController]; this widget does only what needs a context.
 class SamplePage extends StatefulWidget {
   const SamplePage({super.key, required this.create, required this.routeId});
 
   /// Called once, in `initState`.
-  final SamplePageControllers Function() create;
+  final SamplePageController Function() create;
 
   /// The id in the URL. The Page owns the selection and keeps the URL in step
   /// with it; a change that did not come from the Page (a deep link) is
@@ -32,7 +35,7 @@ class SamplePage extends StatefulWidget {
 }
 
 class _SamplePageState extends State<SamplePage> {
-  late final SamplePageControllers c = widget.create();
+  late final SamplePageController controller = widget.create();
   final _narrowNavigatorKey = GlobalKey<NavigatorState>();
 
   static const _listPageKey = ValueKey('sample-list');
@@ -41,59 +44,57 @@ class _SamplePageState extends State<SamplePage> {
   @override
   void initState() {
     super.initState();
-    c.page.init();
-    c.list.init();
-    c.detail.init();
+    controller.init();
     final id = widget.routeId;
-    if (id != null) _applySelection(id); // cold deep link
+    if (id != null) controller.select(id); // cold deep link
   }
 
   @override
   void didUpdateWidget(SamplePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     final id = widget.routeId;
-    if (id == oldWidget.routeId || id == c.page.selectedId) return;
-    _applySelection(id); // the URL changed from outside
+    if (id == oldWidget.routeId || id == controller.selectedId) return;
+    controller.select(id); // the URL changed from outside
   }
 
   @override
   void dispose() {
-    c.page.dispose();
-    c.list.dispose();
-    c.detail.dispose();
+    controller.dispose();
     super.dispose();
   }
 
-  void _applySelection(String? id) {
-    c.page.select(id);
-    c.list.setSelected(id);
-    if (id != null) c.detail.load(id);
-  }
-
   void _onItemTap(String id) {
-    _applySelection(id);
+    controller.select(id);
     AppNavigator.showSampleDetail(context, sampleId: id);
   }
 
   /// Narrow: the detail was popped (AppBar back, Android back, iOS swipe).
   void _onNarrowPageRemoved(Page<Object?> page) {
     if (page.key != _detailPageKey) return;
-    _applySelection(null);
+    controller.select(null);
     AppNavigator.showSampleList(context);
   }
 
-  /// Clears the detail only once its page is off screen, so the page sliding
-  /// out never shows an empty detail.
+  /// Runs once the detail page is off screen, so the page sliding out never
+  /// shows an empty detail.
   void _onDetailRouteExit() {
-    if (mounted && c.page.selectedId == null) c.detail.clear();
+    if (mounted) controller.onDetailClosed();
   }
 
   Future<void> _onEditTap(String id) async {
     final result = await AppNavigator.openSampleEdit(context, sampleId: id);
     if (!mounted) return;
-    if (result.isSaved) {
-      c.list.reload();
-      c.detail.reload();
+    // Each module shows its reload through state; nothing to decide here.
+    if (result.isSaved) controller.refresh();
+  }
+
+  Future<void> _onRefreshTap() async {
+    showLoadingDialog(context);
+    final result = await controller.refresh();
+    if (!mounted) return;
+    closeLoadingDialog(context);
+    if (!result.isSuccess) {
+      AppErrorDialog.show(context, message: result.errorKey.tr(context));
     }
   }
 
@@ -123,7 +124,7 @@ class _SamplePageState extends State<SamplePage> {
       );
     }
     return BlocBuilder<SamplePageBloc, SamplePageState>(
-      bloc: c.page.bloc,
+      bloc: controller.bloc,
       builder: (context, state) => NavigatorPopHandler(
         // Android back reaches this Page first; pop the detail if it is open.
         onPopWithResult: (_) => _narrowNavigatorKey.currentState?.maybePop(),
@@ -157,6 +158,12 @@ class _SamplePageState extends State<SamplePage> {
   AppBar _appBar(BuildContext context) => AppBar(
     title: Text('sample_title'.tr(context)),
     actions: [
+      IconButton(
+        key: const Key('sample-refresh'),
+        tooltip: 'sample_refresh'.tr(context),
+        icon: const Icon(Icons.refresh),
+        onPressed: _onRefreshTap,
+      ),
       TextButton(
         onPressed: _onCounterTap,
         child: Text('sample_counter_title'.tr(context)),
@@ -165,8 +172,8 @@ class _SamplePageState extends State<SamplePage> {
   );
 
   Widget _listView() =>
-      SampleListView(controller: c.list, onItemTap: _onItemTap);
+      SampleListView(controller: controller.list, onItemTap: _onItemTap);
 
   Widget _detailView() =>
-      SampleDetailView(controller: c.detail, onEditTap: _onEditTap);
+      SampleDetailView(controller: controller.detail, onEditTap: _onEditTap);
 }

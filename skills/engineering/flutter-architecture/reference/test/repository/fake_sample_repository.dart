@@ -7,7 +7,8 @@ import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 /// Shared test double: answers Right from [items], or Left when a failure is
-/// set. [holdUpdate] keeps an update in flight until the test completes it.
+/// set. [holdList] and [holdUpdate] keep a call in flight until the test
+/// completes them.
 class FakeSampleRepository implements ISampleRepository {
   FakeSampleRepository({List<SampleDto>? items})
     : items =
@@ -22,6 +23,7 @@ class FakeSampleRepository implements ISampleRepository {
   SampleApiError? listError;
   SampleApiError? detailError;
   SampleApiError? updateError;
+  Completer<void>? holdList;
   Completer<void>? holdUpdate;
 
   int listCalls = 0;
@@ -35,6 +37,8 @@ class FakeSampleRepository implements ISampleRepository {
   Future<Either<ApiFailure<SampleApiError>, List<SampleDto>>>
   fetchSampleList() async {
     listCalls++;
+    final gate = holdList;
+    if (gate != null) await gate.future;
     final error = listError;
     if (error != null) return Either.left(_failure(error));
     return Either.right(List.of(items));

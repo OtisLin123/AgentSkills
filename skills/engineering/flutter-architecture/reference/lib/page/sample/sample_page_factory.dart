@@ -9,39 +9,26 @@ import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_
 import 'bloc/sample_page_bloc.dart';
 import 'sample_page_controller.dart';
 
-class SamplePageControllers {
-  SamplePageControllers({
-    required this.page,
-    required this.list,
-    required this.detail,
-  });
-
-  final SamplePageController page;
-  final SampleListController list;
-  final SampleDetailController detail;
-}
-
-abstract final class SamplePageFactory {
-  static SamplePageControllers create(AppDependencies deps) {
-    final converter = SampleApiErrorConvertUsecase();
-    return SamplePageControllers(
-      page: SamplePageController(bloc: SamplePageBloc()),
-      list: SampleListController(
-        bloc: SampleListBloc(
-          getSampleListUsecase: GetSampleListUsecase(
-            sampleRepository: deps.sampleRepository,
-          ),
+/// Builds SamplePage's Controller and everything under it. Called once, by the Page.
+SamplePageController createSamplePageController(AppDependencies deps) {
+  final converter = SampleApiErrorConvertUsecase();
+  return SamplePageController(
+    bloc: SamplePageBloc(),
+    list: SampleListController(
+      bloc: SampleListBloc(
+        getSampleListUsecase: GetSampleListUsecase(
+          sampleRepository: deps.sampleRepository,
         ),
-        converter: converter,
       ),
-      detail: SampleDetailController(
-        bloc: SampleDetailBloc(
-          getSampleUsecase: GetSampleUsecase(
-            sampleRepository: deps.sampleRepository,
-          ),
+      converter: converter,
+    ),
+    detail: SampleDetailController(
+      bloc: SampleDetailBloc(
+        getSampleUsecase: GetSampleUsecase(
+          sampleRepository: deps.sampleRepository,
         ),
-        converter: converter,
       ),
-    );
-  }
+      converter: converter,
+    ),
+  );
 }

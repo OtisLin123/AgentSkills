@@ -5,18 +5,17 @@ import 'package:flutter_example/feature/sample/presentation/sample_edit/bloc/sam
 import 'package:flutter_example/feature/sample/presentation/sample_edit/sample_edit_controller.dart';
 import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_usecase.dart';
 
-abstract final class SampleEditPageFactory {
-  static SampleEditController create(AppDependencies deps) {
-    return SampleEditController(
-      bloc: SampleEditBloc(
-        getSampleUsecase: GetSampleUsecase(
-          sampleRepository: deps.sampleRepository,
-        ),
-        updateSampleUsecase: UpdateSampleUsecase(
-          sampleRepository: deps.sampleRepository,
-        ),
+/// Builds SampleEditPage's Controller and everything under it. Called once, by the Page.
+SampleEditController createSampleEditPageController(AppDependencies deps) {
+  return SampleEditController(
+    bloc: SampleEditBloc(
+      getSampleUsecase: GetSampleUsecase(
+        sampleRepository: deps.sampleRepository,
       ),
-      converter: SampleApiErrorConvertUsecase(),
-    );
-  }
+      updateSampleUsecase: UpdateSampleUsecase(
+        sampleRepository: deps.sampleRepository,
+      ),
+    ),
+    converter: SampleApiErrorConvertUsecase(),
+  );
 }

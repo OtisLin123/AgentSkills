@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_detail/sample_detail_view.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_list/sample_list_view.dart';
 import 'package:flutter_example/page/sample/sample_page.dart';
+import 'package:flutter_example/router/app_go_router.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +33,12 @@ void expectBackOnList(WidgetTester tester) {
   expect(tile.selected, isFalse);
   expect(location(tester), '/sample');
 }
+
+/// The Loading dialog sits on the root Navigator, above the tabs.
+Finder inErrorDialog(String text) =>
+    find.descendant(of: find.byType(Dialog), matching: find.text(text));
+
+bool loadingShown() => AppGoRouter.navigatorKey.currentState!.canPop();
 
 void main() {
   testWidgets('narrow: list only; a tap pushes the detail', (tester) async {
@@ -189,5 +199,78 @@ void main() {
       find.byKey(const Key('sample-item-2'), skipOffstage: false),
     );
     expect(tile.selected, isTrue);
+  });
+
+  testWidgets('refresh: Loading stays up until list and detail both reloaded', (
+    tester,
+  ) async {
+    final repository = await bootApp(tester, size: wide);
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    final gate = Completer<void>();
+    repository.holdList = gate;
+
+    await tester.tap(find.byKey(const Key('sample-refresh')));
+    await tester.pump();
+    await tester.pump();
+    expect(loadingShown(), isTrue);
+    expect(repository.listCalls, 2);
+    expect(repository.detailCalls, 2);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(loadingShown(), isFalse);
+    expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('refresh with nothing selected reloads only the list', (
+    tester,
+  ) async {
+    final repository = await bootApp(tester);
+
+    await tester.tap(find.byKey(const Key('sample-refresh')));
+    await tester.pumpAndSettle();
+    expect(repository.listCalls, 2);
+    expect(repository.detailCalls, 0);
+    expect(loadingShown(), isFalse);
+  });
+
+  testWidgets('refresh: a failing list shows one error dialog', (tester) async {
+    final repository = await bootApp(tester);
+    repository.listError = SampleApiError.unexpected;
+
+    await tester.tap(find.byKey(const Key('sample-refresh')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(
+      inErrorDialog('Something went wrong. Please try again.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('refresh: a failing detail shows its own reason', (tester) async {
+    final repository = await bootApp(tester, size: wide);
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    repository.detailError = SampleApiError.notFound;
+
+    await tester.tap(find.byKey(const Key('sample-refresh')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(inErrorDialog('This sample no longer exists'), findsOneWidget);
+  });
+
+  testWidgets('refresh: both failing still shows one error dialog', (
+    tester,
+  ) async {
+    final repository = await bootApp(tester, size: wide);
+    await tester.tap(find.text('Second'));
+    await tester.pumpAndSettle();
+    repository.listError = SampleApiError.unexpected;
+    repository.detailError = SampleApiError.notFound;
+
+    await tester.tap(find.byKey(const Key('sample-refresh')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
   });
 }

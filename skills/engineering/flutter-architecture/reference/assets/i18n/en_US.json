@@ -4,6 +4,7 @@
   "tab_setting": "Settings",
   "sample_title": "Samples",
   "sample_list_empty": "No samples yet",
+  "sample_refresh": "Refresh",
   "sample_detail_title": "Sample",
   "sample_detail_placeholder": "Select a sample",
   "sample_detail_edit": "Edit",

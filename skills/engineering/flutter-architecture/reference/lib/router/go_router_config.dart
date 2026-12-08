@@ -82,7 +82,7 @@ GoRouter createGoRouter({
             ...state.pathParameters,
           });
           return SampleEditPage(
-            create: () => SampleEditPageFactory.create(deps),
+            create: () => createSampleEditPageController(deps),
             pageData: pageData,
           );
         },
@@ -92,7 +92,7 @@ GoRouter createGoRouter({
         path: GoRouterPage.sampleCounter.path,
         parentNavigatorKey: AppGoRouter.navigatorKey,
         builder: (context, state) => SampleCounterPage(
-          create: SampleCounterPageFactory.create,
+          create: createSampleCounterPageController,
           pageData: SampleCounterPageData.fromJson(
             state.extra as Map<String, dynamic>?,
           ),
@@ -138,7 +138,7 @@ Page<void> _samplePage(AppDependencies deps, GoRouterState state) {
   return NoTransitionPage(
     key: const ValueKey('sample'),
     child: SamplePage(
-      create: () => SamplePageFactory.create(deps),
+      create: () => createSamplePageController(deps),
       routeId: state.pathParameters['id'],
     ),
   );
