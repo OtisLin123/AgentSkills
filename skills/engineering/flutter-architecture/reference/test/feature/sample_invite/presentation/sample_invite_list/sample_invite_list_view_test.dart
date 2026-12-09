@@ -10,8 +10,8 @@ import 'package:flutter_example/feature/sample_invite/presentation/sample_invite
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_state.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_controller.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
-import 'package:flutter_example/service/domain/usecase/sample_invite_api_error_convert_usecase.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
+import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/localized_app.dart';
@@ -34,7 +34,7 @@ class FakeSampleInviteListController implements SampleInviteListController {
   @override
   final SampleInviteListBloc bloc;
   @override
-  final converter = SampleInviteApiErrorConvertUsecase();
+  final converter = SampleApiErrorConvertUsecase();
 
   int retryCalls = 0;
   final List<String> accepted = [];
@@ -60,7 +60,7 @@ class FakeSampleInviteListController implements SampleInviteListController {
   }
 
   @override
-  String errorKey(SampleInviteApiError? error) =>
+  String errorKey(SampleApiError? error) =>
       converter.message(error ?? converter.unknownError);
 
   @override
@@ -114,7 +114,7 @@ void main() {
     final controller = FakeSampleInviteListController(
       SampleInviteListState(
         loadStatus: LoadStatus.failed,
-        error: SampleInviteApiError.unauthorized,
+        error: SampleApiError.unauthorized,
       ),
     );
     await pumpView(tester, controller);
@@ -206,18 +206,68 @@ void main() {
     expect(declinedCalls, 0);
   });
 
-  testWidgets('decline: confirming declines, then onDeclined', (tester) async {
-    final controller = FakeSampleInviteListController(loaded());
-    final declined = <String>[];
-    await pumpView(tester, controller, onDeclined: declined.add);
+  testWidgets(
+    'decline: the confirm dialog stays open with a spinner while it runs, '
+    'closes, then onDeclined',
+    (tester) async {
+      final controller = FakeSampleInviteListController(loaded());
+      final declined = <String>[];
+      var dialogOpenWhenDeclined = true;
+      await pumpView(
+        tester,
+        controller,
+        onDeclined: (title) {
+          declined.add(title);
+          dialogOpenWhenDeclined = Navigator.of(
+            tester.element(find.byType(SampleInviteListView)),
+          ).canPop();
+        },
+      );
+      final gate = Completer<void>();
+      controller.hold = gate;
+
+      await tester.tap(find.text('Decline'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pump();
+
+      expect(find.text('Decline the invite to Join Seven?'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final cancel = tester.widget<TextButton>(
+        find.byKey(const ValueKey('await-confirm-cancel')),
+      );
+      expect(cancel.onPressed, isNull, reason: 'Cancel is disabled');
+      expect(controller.declined, ['invite-7']);
+      expect(declined, isEmpty);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(declined, ['Join Seven']);
+      expect(
+        dialogOpenWhenDeclined,
+        isFalse,
+        reason: 'the dialog closes first',
+      );
+    },
+  );
+
+  testWidgets('a failed decline closes the confirm dialog, then shows the '
+      'error dialog', (tester) async {
+    final controller = FakeSampleInviteListController(loaded())
+      ..result = const ActionResult.failure('server_error');
+    var declinedCalls = 0;
+    await pumpView(tester, controller, onDeclined: (_) => declinedCalls++);
 
     await tester.tap(find.text('Decline'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 
-    expect(controller.declined, ['invite-7']);
-    expect(declined, ['Join Seven']);
+    expect(find.text('Decline the invite to Join Seven?'), findsNothing);
+    expect(find.text('Error'), findsOneWidget);
+    expect(declinedCalls, 0);
   });
 
   testWidgets('a failed write shows one error dialog and the list stays', (

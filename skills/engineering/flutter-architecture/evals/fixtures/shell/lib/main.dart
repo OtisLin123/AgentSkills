@@ -75,7 +75,13 @@ class _AppWidgetState extends State<AppWidget> {
                   systemNavigationBarIconBrightness: Brightness.dark,
                   statusBarIconBrightness: Brightness.dark,
                 ),
-                child: child!,
+                // Tapping anywhere outside a text field closes the keyboard,
+                // app-wide; no screen does this on its own.
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                  child: child!,
+                ),
               ),
             );
           },

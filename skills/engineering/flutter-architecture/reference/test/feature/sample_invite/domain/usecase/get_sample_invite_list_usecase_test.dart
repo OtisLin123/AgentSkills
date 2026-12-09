@@ -1,5 +1,5 @@
 import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_invite_list_usecase.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../repository/fake_sample_repository.dart';
@@ -30,12 +30,12 @@ void main() {
 
   test('Left: passes the API error through unchanged', () async {
     final repository = FakeSampleRepository()
-      ..inviteListError = SampleInviteApiError.unauthorized;
+      ..inviteListError = SampleApiError.unauthorized;
     final usecase = GetSampleInviteListUsecase(sampleRepository: repository);
 
     final result = await usecase.call(userId: 'user-1');
 
     expect(result.isLeft, isTrue);
-    expect(result.left?.error, SampleInviteApiError.unauthorized);
+    expect(result.left?.error, SampleApiError.unauthorized);
   });
 }

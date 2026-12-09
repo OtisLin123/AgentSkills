@@ -36,6 +36,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('the title field shows the loaded title; typing reaches the '
+      'Controller', (tester) async {
+    await pumpLoaded(tester, () {});
+    final title = find.byKey(const Key('sample-edit-title'));
+    expect(tester.widget<TextField>(title).controller?.text, 'First');
+
+    await tester.enterText(title, 'New');
+    await tester.pump();
+
+    expect(controller.bloc.state.title, 'New');
+    expect(controller.titleController?.text, 'New');
+  });
+
   testWidgets(
     'save: Loading shows while the save runs, closes, then onSaved runs',
     (tester) async {

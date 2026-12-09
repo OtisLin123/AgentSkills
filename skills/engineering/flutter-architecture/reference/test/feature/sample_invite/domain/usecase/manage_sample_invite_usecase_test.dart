@@ -1,6 +1,6 @@
 import 'package:flutter_example/feature/sample_invite/domain/enum/sample_invite_manage_type.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../repository/fake_sample_repository.dart';
@@ -36,7 +36,7 @@ void main() {
 
   test('Left: passes the API error through unchanged', () async {
     final repository = FakeSampleRepository()
-      ..manageInviteError = SampleInviteApiError.badRequest;
+      ..manageInviteError = SampleApiError.badRequest;
     final usecase = ManageSampleInviteUsecase(sampleRepository: repository);
 
     final result = await usecase.call(
@@ -45,6 +45,6 @@ void main() {
       manageType: SampleInviteManageType.accept,
     );
 
-    expect(result.left?.error, SampleInviteApiError.badRequest);
+    expect(result.left?.error, SampleApiError.badRequest);
   });
 }

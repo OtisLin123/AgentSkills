@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_example/app/domain/core/load_status.dart';
 import 'package:flutter_example/app/locale/app_localizations.dart';
 import 'package:flutter_example/feature/sample_invite/domain/entities/sample_invite_entities.dart';
-import 'package:flutter_example/widget/app_confirm_dialog.dart';
+import 'package:flutter_example/widget/app_await_confirm_dialog.dart';
 import 'package:flutter_example/widget/app_error_dialog.dart';
 import 'package:flutter_example/widget/loading_dialog.dart';
 import 'bloc/sample_invite_list_bloc.dart';
@@ -105,22 +105,20 @@ class SampleInviteListView extends StatelessWidget {
     onAccepted(item.title);
   }
 
-  /// Confirm first; dismissing it does nothing. Then the same flow as
-  /// accept.
+  /// The design keeps the confirm dialog open while declining: it awaits the
+  /// write itself (spinner on Confirm, Cancel disabled) and closes when the
+  /// result is in. Cancelling does nothing.
   Future<void> _onDeclineTap(
     BuildContext context,
     SampleInviteEntities item,
   ) async {
-    final action = await AppConfirmDialog.show(
+    final result = await AppAwaitConfirmDialog.show(
       context,
       content: 'sample_invite_decline_confirm'.tr(context).re([item.title]),
-      buttons: ConfirmButtons.cancelConfirm,
+      emphasis: item.title,
+      onConfirm: () => controller.decline(item.id),
     );
-    if (action != ConfirmAction.confirm || !context.mounted) return;
-    showLoadingDialog(context);
-    final result = await controller.decline(item.id);
-    if (!context.mounted) return;
-    closeLoadingDialog(context);
+    if (result == null || !context.mounted) return;
     if (!result.isSuccess) {
       AppErrorDialog.show(context, message: result.errorKey.tr(context));
       return;

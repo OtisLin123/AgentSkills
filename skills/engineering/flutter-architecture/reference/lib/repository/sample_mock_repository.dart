@@ -4,7 +4,6 @@ import 'package:flutter_example/repository/domain/model/sample_invite_dto.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
 
 /// Offline data for `--dart-define=USE_MOCK=true`. Tests use a fake instead.
 class SampleMockRepository implements ISampleRepository {
@@ -84,7 +83,7 @@ class SampleMockRepository implements ISampleRepository {
 
   /// Every user gets the same invites: the mock has no sign-in.
   @override
-  Future<Either<ApiFailure<SampleInviteApiError>, List<SampleInviteDto>>>
+  Future<Either<ApiFailure<SampleApiError>, List<SampleInviteDto>>>
   fetchSampleInviteList({required String userId}) async {
     await Future.delayed(delay);
     return Either.right(List.of(_invites));
@@ -92,7 +91,7 @@ class SampleMockRepository implements ISampleRepository {
 
   /// Accepting and declining both take the invite off the list.
   @override
-  Future<Either<ApiFailure<SampleInviteApiError>, void>> manageSampleInvite({
+  Future<Either<ApiFailure<SampleApiError>, void>> manageSampleInvite({
     required String userId,
     required String inviteId,
     required String manageType,
@@ -101,7 +100,7 @@ class SampleMockRepository implements ISampleRepository {
     final index = _invites.indexWhere((invite) => invite.id == inviteId);
     if (index < 0) {
       return Either.left(
-        ApiFailure.defaultFailure(unknownError: SampleInviteApiError.notFound),
+        ApiFailure.defaultFailure(unknownError: SampleApiError.notFound),
       );
     }
     _invites.removeAt(index);

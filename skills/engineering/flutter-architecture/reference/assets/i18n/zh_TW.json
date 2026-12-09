@@ -28,7 +28,6 @@
   "sample_invite_decline_confirm": "要拒絕加入「{title}」的邀請嗎？",
   "sample_invite_accepted": "已加入「{title}」",
   "sample_invite_declined": "已拒絕「{title}」",
-  "sample_invite_not_found": "這個邀請已失效",
   "sample_not_found": "這個範例已經不存在",
   "server_error": "發生錯誤，請再試一次。",
   "retry": "重試",

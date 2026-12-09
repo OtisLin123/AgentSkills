@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_either/flutter_either.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 abstract class SampleInviteListEvent {}
 
 /// Load the invites [userId] received. Used by init and retry.
 class SampleInviteListFetchEvent extends SampleInviteListEvent {
   final String userId;
-  final Completer<Either<SampleInviteApiError, void>> onDone;
+  final Completer<Either<SampleApiError, void>> onDone;
 
   SampleInviteListFetchEvent({required this.userId, required this.onDone});
 }
@@ -17,7 +17,7 @@ class SampleInviteListFetchEvent extends SampleInviteListEvent {
 class SampleInviteListAcceptEvent extends SampleInviteListEvent {
   final String userId;
   final String id;
-  final Completer<Either<SampleInviteApiError, void>> onDone;
+  final Completer<Either<SampleApiError, void>> onDone;
 
   SampleInviteListAcceptEvent({
     required this.userId,
@@ -30,7 +30,7 @@ class SampleInviteListAcceptEvent extends SampleInviteListEvent {
 class SampleInviteListDeclineEvent extends SampleInviteListEvent {
   final String userId;
   final String id;
-  final Completer<Either<SampleInviteApiError, void>> onDone;
+  final Completer<Either<SampleApiError, void>> onDone;
 
   SampleInviteListDeclineEvent({
     required this.userId,

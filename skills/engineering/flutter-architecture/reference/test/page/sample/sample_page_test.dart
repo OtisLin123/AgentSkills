@@ -235,7 +235,9 @@ void main() {
     expect(find.text('First'), findsNothing);
   });
 
-  testWidgets('search: Clear empties the field and shows all', (tester) async {
+  testWidgets('search: Clear empties the field, drops focus and shows all', (
+    tester,
+  ) async {
     final repository = await bootApp(tester, size: wide);
     await tester.enterText(searchField, 'sec');
     await tester.tap(find.text('Search'));
@@ -247,6 +249,7 @@ void main() {
     expect(repository.listKeywords.last, isNull);
     final field = tester.widget<TextField>(searchField);
     expect(field.controller?.text, '');
+    expect(field.focusNode?.hasFocus, isFalse, reason: 'Clear ends the search');
     expect(find.text('First'), findsOneWidget);
     expect(find.text('Second'), findsOneWidget);
   });

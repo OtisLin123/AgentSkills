@@ -1,6 +1,11 @@
+/// A category the server sends as a string. Every enum read from the server
+/// has [unknown]: a value this app version does not know (the server added
+/// one later) becomes [unknown] instead of throwing, and the UI shows the
+/// item without anything that depends on its type.
 enum SomeTypeEnum {
   type1(code: 'TYPE1'),
-  type2(code: 'TYPE2');
+  type2(code: 'TYPE2'),
+  unknown(code: '');
 
   final String code;
   const SomeTypeEnum({required this.code});
@@ -12,7 +17,7 @@ enum SomeTypeEnum {
       case 'TYPE2':
         return SomeTypeEnum.type2;
       default:
-        throw ArgumentError('Invalid SomeTypeEnum: $typeStr');
+        return SomeTypeEnum.unknown;
     }
   }
 }

@@ -3,7 +3,7 @@ import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_
 import 'package:flutter_example/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_bloc.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_controller.dart';
-import 'package:flutter_example/service/domain/usecase/sample_invite_api_error_convert_usecase.dart';
+import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_usecase.dart';
 
 /// Builds SampleInvitePage's Controller and everything under it. Called once, by the Page.
 /// One module and nothing to coordinate, so it returns the module's Controller.
@@ -22,7 +22,7 @@ SampleInviteListController createSampleInvitePageController(
         sampleRepository: deps.sampleRepository,
       ),
     ),
-    converter: SampleInviteApiErrorConvertUsecase(),
+    converter: SampleApiErrorConvertUsecase(),
     userId: userId,
   );
 }

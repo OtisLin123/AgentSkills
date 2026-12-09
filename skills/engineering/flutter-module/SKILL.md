@@ -13,16 +13,16 @@ Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flut
 |---|---|
 | Loads and shows data, retry on error | [sample_list/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/) |
 | Loads by an id the Page gives it | [sample_detail/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/) |
-| A list whose items have write actions (accept, decline), some confirmed first | [sample_invite_list/](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/) |
+| A list whose items have write actions (accept with Loading; decline through a confirm dialog that awaits the write) | [sample_invite_list/](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/) |
 | A form that saves | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
-| A search box whose text can be cleared from outside | [sample_search/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/) |
+| A search box that drives several modules, its text cleared from outside | [sample_search/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/) |
 | Only sync events | [sample_counter/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/) |
 
 ## Steps
 
 ### 1. Check the scope
 
-Say what the module does in one sentence. If it needs "and" to join two things that each work alone (filter **and** list), make two modules (R-MOD-1). Loading, error and empty states of the same data stay in one module. What belongs is decided by what works together as one piece (a list may own its search field); every way out to another screen is an output (R-MOD-1, R-VIEW-3).
+Say what the module does in one sentence. If it needs "and" to join two things that each work alone (filter **and** list), make two modules (R-MOD-1). Loading, error and empty states of the same data stay in one module. What belongs is decided by what works together as one piece; every way out to another screen is an output (R-MOD-1, R-VIEW-3). A search over the list's own data, whose results replace the list and whose actions change it, belongs to the list module: one module, the query in its BLoC, a search status of its own (inline spinner; failure keeps the screen; "no results" only after a search ran, R-BLOC-3). Use a separate search module only when the field drives several modules. Do not add tap-outside-to-close-keyboard per screen: the app shell does it.
 
 List its **inputs** (Controller methods the Page calls: `load(id)`, `setSelected(id)`) and **outputs** (View callbacks: `onItemTap(id)`, `onSaved()`).
 
@@ -44,7 +44,7 @@ A module that needs an id loads nothing in `init()` (R-CTRL-6). Fixed context su
 
 A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds only through `BlocBuilder(bloc: controller.bloc, …)`, never navigates, never calls `init()` / `dispose()` (R-VIEW-1, R-VIEW-3). No `BlocListener` / `BlocConsumer` (R-VIEW-2). Render each `LoadStatus` and the empty state.
 
-For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6). An action that needs confirming shows `AppConfirmDialog` first, in the View; dismissing it does nothing (`_onDeclineTap` in [sample_invite_list_view.dart](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)).
+For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6). An action that needs confirming shows its confirm dialog in the View; cancelling does nothing. If the design closes the confirm dialog before the write, use `AppConfirmDialog` and then the Loading flow; if it keeps the dialog open with a spinner, use `AppAwaitConfirmDialog` and handle the returned `ActionResult` (`_onDeclineTap` in [sample_invite_list_view.dart](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)). Show failures the way the app shows them everywhere (R-FLOW-1).
 
 Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/*.json` (R-I18N-1, R-I18N-2). The View shows `errorKey.tr(context)` and never sees an error enum (R-I18N-3). Arrangement-only responsiveness uses `AppLayout` (R-VIEW-5). Colours and button looks come from the theme; use `ColorStyle.xxx` only for a colour the theme does not cover, never a `Color` literal (R-THEME-1).
 
@@ -52,7 +52,7 @@ Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/
 
 ### 4. Leaf widgets (`widget/`)
 
-Local UI state (`setState`, `TextEditingController`, `FocusNode`, expand/collapse) lives only in leaf widgets that hold no Controller (R-LOCAL-1, R-LOCAL-2). A value that is saved, shared or tested belongs in the BLoC. A text field owns its buffer and forwards each change to a Controller intent, like [sample_edit_title_field.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart) (R-LOCAL-3).
+Local UI state (`setState`, expand/collapse) lives only in leaf widgets that hold no Controller (R-LOCAL-1, R-LOCAL-2). A value that is saved, shared or tested belongs in the BLoC. `TextEditingController`, `FocusNode` and `ScrollController` belong to the module Controller (created with it, disposed in `dispose()`); the View hands them to the field, which forwards each change to a Controller intent, like [sample_search_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/sample_search_controller.dart) and [sample_edit_title_field.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart) (R-CTRL-8, R-LOCAL-3).
 
 **Done when:** every local value passes that test.
 

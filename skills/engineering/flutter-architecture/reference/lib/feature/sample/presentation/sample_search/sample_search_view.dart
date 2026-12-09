@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_example/app/locale/app_localizations.dart';
-import 'bloc/sample_search_bloc.dart';
-import 'bloc/sample_search_state.dart';
 import 'sample_search_controller.dart';
 import 'widget/sample_search_field.dart';
 
 /// The keyword field with Search and Clear. Reports the typed text through
 /// [onSearch] and a clear through [onClear]; it queries nothing itself.
+///
+/// Nothing here is drawn from state: the field shows the Controller's
+/// editing buffer, so there is no BlocBuilder.
 class SampleSearchView extends StatelessWidget {
   const SampleSearchView({
     super.key,
@@ -22,32 +22,28 @@ class SampleSearchView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<SampleSearchBloc, SampleSearchState>(
-      bloc: controller.bloc,
-      builder: (context, state) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: SampleSearchField(
-                  text: state.text,
-                  hint: 'sample_search_hint'.tr(context),
-                  onChanged: controller.changeText,
-                ),
-              ),
-              TextButton(
-                onPressed: () => onSearch(controller.text),
-                child: Text('sample_search_button'.tr(context)),
-              ),
-              TextButton(
-                onPressed: onClear,
-                child: Text('sample_search_clear'.tr(context)),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: SampleSearchField(
+              textController: controller.textController,
+              focusNode: controller.focusNode,
+              hint: 'sample_search_hint'.tr(context),
+              onChanged: controller.changeText,
+            ),
           ),
-        );
-      },
+          TextButton(
+            onPressed: () => onSearch(controller.text),
+            child: Text('sample_search_button'.tr(context)),
+          ),
+          TextButton(
+            onPressed: onClear,
+            child: Text('sample_search_clear'.tr(context)),
+          ),
+        ],
+      ),
     );
   }
 }

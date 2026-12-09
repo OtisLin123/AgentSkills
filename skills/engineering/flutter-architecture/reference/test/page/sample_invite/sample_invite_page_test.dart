@@ -3,7 +3,7 @@ import 'package:flutter_example/app/controller/app_controller.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_detail/sample_detail_view.dart';
 import 'package:flutter_example/page/sample/sample_page.dart';
 import 'package:flutter_example/page/sample_invite/sample_invite_page.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,7 +53,7 @@ void main() {
     tester,
   ) async {
     final repository = await bootOnInvites(tester);
-    repository.manageInviteError = SampleInviteApiError.notFound;
+    repository.manageInviteError = SampleApiError.notFound;
 
     await tester.tap(find.byKey(const Key('sample-invite-decline-invite-2')));
     await tester.pumpAndSettle();
@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsOneWidget);
-    expect(find.text('This invite is no longer available'), findsOneWidget);
+    expect(find.text('This sample no longer exists'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
 

@@ -6,7 +6,7 @@ import 'package:flutter_example/app/domain/core/load_status.dart';
 import 'package:flutter_example/feature/sample_invite/domain/enum/sample_invite_manage_type.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_invite_list_usecase.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'sample_invite_list_event.dart';
 import 'sample_invite_list_state.dart';
 
@@ -31,7 +31,7 @@ class SampleInviteListBloc
     emit(state.copyWith(loadStatus: LoadStatus.inProgress, error: () => null));
     final result = await getSampleInviteListUsecase.call(userId: event.userId);
     if (result.isLeft) {
-      final error = result.left?.error ?? SampleInviteApiError.unknown;
+      final error = result.left?.error ?? SampleApiError.unknown;
       event.onDone.complete(Either.left(error));
       emit(state.copyWith(loadStatus: LoadStatus.failed, error: () => error));
       return;
@@ -80,7 +80,7 @@ class SampleInviteListBloc
     String userId,
     String id,
     SampleInviteManageType manageType,
-    Completer<Either<SampleInviteApiError, void>> onDone,
+    Completer<Either<SampleApiError, void>> onDone,
     Emitter<SampleInviteListState> emit,
   ) async {
     final result = await manageSampleInviteUsecase.call(
@@ -90,7 +90,7 @@ class SampleInviteListBloc
     );
     if (result.isLeft) {
       onDone.complete(
-        Either.left(result.left?.error ?? SampleInviteApiError.unknown),
+        Either.left(result.left?.error ?? SampleApiError.unknown),
       );
       return;
     }

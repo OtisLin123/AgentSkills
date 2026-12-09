@@ -1,6 +1,6 @@
 import 'package:flutter_example/app/domain/core/load_status.dart';
 import 'package:flutter_example/feature/sample_invite/domain/entities/sample_invite_entities.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 class SampleInviteListState {
   /// How loading the list went. Accepting or declining one invite never
@@ -10,7 +10,7 @@ class SampleInviteListState {
   final List<SampleInviteEntities> items;
 
   /// Why loading the list failed.
-  final SampleInviteApiError? error;
+  final SampleApiError? error;
 
   SampleInviteListState({
     this.loadStatus = LoadStatus.initial,
@@ -23,7 +23,7 @@ class SampleInviteListState {
   SampleInviteListState copyWith({
     LoadStatus? loadStatus,
     List<SampleInviteEntities>? items,
-    SampleInviteApiError? Function()? error,
+    SampleApiError? Function()? error,
   }) {
     return SampleInviteListState(
       loadStatus: loadStatus ?? this.loadStatus,

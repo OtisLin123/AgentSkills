@@ -101,6 +101,7 @@ void main() {
   });
 
   test('clearSearch empties the text and queries all', () async {
+    controller.search.textController.text = 'sec';
     controller.search.changeText('sec');
     await controller.applySearch('sec');
 
@@ -108,6 +109,7 @@ void main() {
 
     expect(result.isSuccess, isTrue);
     expect(controller.search.text, '');
+    expect(controller.search.textController.text, '');
     expect(repository.listKeywords, [null, 'sec', null]);
     expect(controller.list.bloc.state.items, hasLength(2));
   });

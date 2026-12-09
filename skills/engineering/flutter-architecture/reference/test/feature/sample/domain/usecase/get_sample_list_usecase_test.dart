@@ -1,5 +1,6 @@
 import 'package:flutter_example/feature/sample/domain/enum/some_type_enum.dart';
 import 'package:flutter_example/feature/sample/domain/usecase/get_sample_list_usecase.dart';
+import 'package:flutter_example/repository/domain/model/sample_dto.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,6 +19,21 @@ void main() {
     expect(items.map((e) => e.title), ['First', 'Second']);
     expect(items.last.someType, SomeTypeEnum.type2);
   });
+
+  test(
+    'Right: a type this app does not know becomes unknown, no throw',
+    () async {
+      final usecase = GetSampleListUsecase(
+        sampleRepository: FakeSampleRepository(
+          items: [SampleDto(id: '9', title: 'Newer', someType: 'TYPE9')],
+        ),
+      );
+
+      final result = await usecase.call();
+
+      expect(result.right?.single.someType, SomeTypeEnum.unknown);
+    },
+  );
 
   test('Right: passes the keyword to the repository', () async {
     final repository = FakeSampleRepository();

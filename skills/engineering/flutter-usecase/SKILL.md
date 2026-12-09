@@ -19,7 +19,7 @@ The feature is the domain concept (`news`), not the screen. Entities, enums and 
 
 ### 2. Entity and enums
 
-The entity is `domain/entities/<name>_entities.dart` ([sample_entities.dart](../flutter-architecture/reference/lib/feature/sample/domain/entities/sample_entities.dart)). Wire strings that are categories become an enhanced enum with `code` and `fromStr` ([some_type_enum.dart](../flutter-architecture/reference/lib/feature/sample/domain/enum/some_type_enum.dart), R-UC-2). An enum that is only sent (an action type) has `code` only ([sample_invite_manage_type.dart](../flutter-architecture/reference/lib/feature/sample_invite/domain/enum/sample_invite_manage_type.dart)).
+The entity is `domain/entities/<name>_entities.dart` ([sample_entities.dart](../flutter-architecture/reference/lib/feature/sample/domain/entities/sample_entities.dart)). Wire strings that are categories become an enhanced enum with `code`, an `unknown` value, and a `fromStr` that returns `unknown` for a value it does not know instead of throwing; test that case ([some_type_enum.dart](../flutter-architecture/reference/lib/feature/sample/domain/enum/some_type_enum.dart), R-UC-2). An enum that is only sent (an action type) has `code` only ([sample_invite_manage_type.dart](../flutter-architecture/reference/lib/feature/sample_invite/domain/enum/sample_invite_manage_type.dart)).
 
 **Done when:** no raw category string is left in the entity.
 

@@ -6,7 +6,7 @@ import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_
 import 'package:flutter_example/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_bloc.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_event.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../../repository/fake_sample_repository.dart';
@@ -30,14 +30,14 @@ void main() {
   tearDown(() => bloc.close());
 
   Future<void> fetch() async {
-    final completer = Completer<Either<SampleInviteApiError, void>>();
+    final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(SampleInviteListFetchEvent(userId: 'user-1', onDone: completer));
     await completer.future;
     await pumpEventQueue();
   }
 
   test('fetch success: onDone is Right, state is succeed with items', () async {
-    final completer = Completer<Either<SampleInviteApiError, void>>();
+    final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(SampleInviteListFetchEvent(userId: 'user-1', onDone: completer));
 
     final result = await completer.future;
@@ -52,22 +52,22 @@ void main() {
   test(
     'fetch failure: onDone is Left, state is failed with the error',
     () async {
-      repository.inviteListError = SampleInviteApiError.unauthorized;
-      final completer = Completer<Either<SampleInviteApiError, void>>();
+      repository.inviteListError = SampleApiError.unauthorized;
+      final completer = Completer<Either<SampleApiError, void>>();
       bloc.add(SampleInviteListFetchEvent(userId: 'user-1', onDone: completer));
 
       final result = await completer.future;
       await pumpEventQueue();
 
-      expect(result.left, SampleInviteApiError.unauthorized);
+      expect(result.left, SampleApiError.unauthorized);
       expect(bloc.state.loadStatus, LoadStatus.failed);
-      expect(bloc.state.error, SampleInviteApiError.unauthorized);
+      expect(bloc.state.error, SampleApiError.unauthorized);
     },
   );
 
   test('accept success: the invite leaves the list, no refetch', () async {
     await fetch();
-    final completer = Completer<Either<SampleInviteApiError, void>>();
+    final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(
       SampleInviteListAcceptEvent(
         userId: 'user-1',
@@ -87,7 +87,7 @@ void main() {
 
   test('decline success: the invite leaves the list', () async {
     await fetch();
-    final completer = Completer<Either<SampleInviteApiError, void>>();
+    final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(
       SampleInviteListDeclineEvent(
         userId: 'user-1',
@@ -107,7 +107,7 @@ void main() {
     await fetch();
     final gate = Completer<void>();
     repository.holdManageInvite = gate;
-    final completer = Completer<Either<SampleInviteApiError, void>>();
+    final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(
       SampleInviteListAcceptEvent(
         userId: 'user-1',
@@ -128,8 +128,8 @@ void main() {
     'accept failure: onDone is Left, the list and loadStatus stay',
     () async {
       await fetch();
-      repository.manageInviteError = SampleInviteApiError.unexpected;
-      final completer = Completer<Either<SampleInviteApiError, void>>();
+      repository.manageInviteError = SampleApiError.unexpected;
+      final completer = Completer<Either<SampleApiError, void>>();
       bloc.add(
         SampleInviteListAcceptEvent(
           userId: 'user-1',
@@ -138,7 +138,7 @@ void main() {
         ),
       );
 
-      expect((await completer.future).left, SampleInviteApiError.unexpected);
+      expect((await completer.future).left, SampleApiError.unexpected);
       await pumpEventQueue();
       expect(bloc.state.loadStatus, LoadStatus.succeed);
       expect(bloc.state.error, isNull);
@@ -150,8 +150,8 @@ void main() {
     'decline failure: onDone is Left, the list and loadStatus stay',
     () async {
       await fetch();
-      repository.manageInviteError = SampleInviteApiError.notFound;
-      final completer = Completer<Either<SampleInviteApiError, void>>();
+      repository.manageInviteError = SampleApiError.notFound;
+      final completer = Completer<Either<SampleApiError, void>>();
       bloc.add(
         SampleInviteListDeclineEvent(
           userId: 'user-1',
@@ -160,7 +160,7 @@ void main() {
         ),
       );
 
-      expect((await completer.future).left, SampleInviteApiError.notFound);
+      expect((await completer.future).left, SampleApiError.notFound);
       await pumpEventQueue();
       expect(bloc.state.loadStatus, LoadStatus.succeed);
       expect(bloc.state.items, hasLength(2));

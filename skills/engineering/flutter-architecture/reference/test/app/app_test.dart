@@ -39,4 +39,19 @@ void main() {
       expect(appBarTitle(titleOf(tab)), findsOneWidget, reason: tab.name);
     }
   });
+
+  testWidgets('tapping outside a text field closes the keyboard', (
+    tester,
+  ) async {
+    await bootApp(tester, location: GoRouterPage.sample.path);
+    final field = find.byType(TextField).first;
+    await tester.tap(field);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tapAt(tester.getCenter(find.byType(AppBar).first));
+    await tester.pump();
+
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
 }

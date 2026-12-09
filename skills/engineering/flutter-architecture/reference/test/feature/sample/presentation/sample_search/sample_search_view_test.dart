@@ -10,10 +10,17 @@ import '../../../../helpers/localized_app.dart';
 /// Records the intents the View sends.
 class FakeSampleSearchController implements SampleSearchController {
   FakeSampleSearchController(SampleSearchState state)
-    : bloc = SampleSearchBloc(initialState: state);
+    : bloc = SampleSearchBloc(initialState: state),
+      textController = TextEditingController(text: state.text);
 
   @override
   final SampleSearchBloc bloc;
+
+  @override
+  final TextEditingController textController;
+
+  @override
+  final FocusNode focusNode = FocusNode();
 
   final List<String> changes = [];
 
@@ -22,6 +29,13 @@ class FakeSampleSearchController implements SampleSearchController {
 
   @override
   void changeText(String text) => changes.add(text);
+
+  @override
+  void dispose() {
+    textController.dispose();
+    focusNode.dispose();
+    bloc.close();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -39,6 +53,7 @@ void main() {
     ValueChanged<String>? onSearch,
     VoidCallback? onClear,
   }) async {
+    addTearDown(controller.dispose);
     await tester.pumpWidget(
       localizedApp(
         SampleSearchView(
@@ -51,7 +66,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the field starts from the text in state', (tester) async {
+  testWidgets('the field shows the Controller text buffer', (tester) async {
     await pumpView(
       tester,
       FakeSampleSearchController(SampleSearchState(text: 'sec')),
@@ -97,7 +112,6 @@ void main() {
     tester,
   ) async {
     final controller = SampleSearchController(bloc: SampleSearchBloc());
-    addTearDown(controller.dispose);
     await pumpView(tester, controller);
 
     await tester.enterText(field, 'sec');

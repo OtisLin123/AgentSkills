@@ -28,7 +28,6 @@
   "sample_invite_decline_confirm": "Decline the invite to {title}?",
   "sample_invite_accepted": "Joined {title}",
   "sample_invite_declined": "Declined {title}",
-  "sample_invite_not_found": "This invite is no longer available",
   "sample_not_found": "This sample no longer exists",
   "server_error": "Something went wrong. Please try again.",
   "retry": "Retry",

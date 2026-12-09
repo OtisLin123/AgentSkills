@@ -39,7 +39,7 @@ class SampleEditView extends StatelessWidget {
           child: Column(
             children: [
               SampleEditTitleField(
-                initialText: state.title,
+                textController: controller.titleController,
                 label: 'sample_edit_field_label'.tr(context),
                 onChanged: controller.changeTitle,
               ),

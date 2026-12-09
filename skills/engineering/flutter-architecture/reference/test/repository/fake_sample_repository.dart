@@ -6,7 +6,6 @@ import 'package:flutter_example/repository/domain/model/sample_invite_dto.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
-import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
 
 /// Shared test double: answers Right from [items] and [invites], or Left when
 /// a failure is set. [holdList], [holdUpdate], [holdInviteList] and
@@ -48,8 +47,8 @@ class FakeSampleRepository implements ISampleRepository {
   SampleApiError? updateError;
   Completer<void>? holdList;
   Completer<void>? holdUpdate;
-  SampleInviteApiError? inviteListError;
-  SampleInviteApiError? manageInviteError;
+  SampleApiError? inviteListError;
+  SampleApiError? manageInviteError;
   Completer<void>? holdInviteList;
   Completer<void>? holdManageInvite;
 
@@ -76,7 +75,7 @@ class FakeSampleRepository implements ISampleRepository {
   ApiFailure<SampleApiError> _failure(SampleApiError error) =>
       ApiFailure.defaultFailure(unknownError: error);
 
-  ApiFailure<SampleInviteApiError> _inviteFailure(SampleInviteApiError error) =>
+  ApiFailure<SampleApiError> _inviteFailure(SampleApiError error) =>
       ApiFailure.defaultFailure(unknownError: error);
 
   @override
@@ -127,7 +126,7 @@ class FakeSampleRepository implements ISampleRepository {
   }
 
   @override
-  Future<Either<ApiFailure<SampleInviteApiError>, List<SampleInviteDto>>>
+  Future<Either<ApiFailure<SampleApiError>, List<SampleInviteDto>>>
   fetchSampleInviteList({required String userId}) async {
     inviteListUserIds.add(userId);
     final gate = holdInviteList;
@@ -138,7 +137,7 @@ class FakeSampleRepository implements ISampleRepository {
   }
 
   @override
-  Future<Either<ApiFailure<SampleInviteApiError>, void>> manageSampleInvite({
+  Future<Either<ApiFailure<SampleApiError>, void>> manageSampleInvite({
     required String userId,
     required String inviteId,
     required String manageType,
@@ -151,7 +150,7 @@ class FakeSampleRepository implements ISampleRepository {
     if (error != null) return Either.left(_inviteFailure(error));
     final index = invites.indexWhere((invite) => invite.id == inviteId);
     if (index < 0) {
-      return Either.left(_inviteFailure(SampleInviteApiError.notFound));
+      return Either.left(_inviteFailure(SampleApiError.notFound));
     }
     invites.removeAt(index);
     return Either.right(null);
