@@ -7,6 +7,8 @@ import 'package:news_app/app/app_shell/app_shell_state.dart';
 import 'package:news_app/app/controller/app_controller.dart';
 import 'package:news_app/app/locale/app_localizations.dart';
 import 'package:news_app/app/locale/supports_locale.dart';
+import 'package:news_app/app/theme/app_theme.dart';
+import 'package:news_app/app/theme/color_style.dart';
 import 'package:news_app/router/go_router_config.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -68,8 +70,8 @@ class _AppWidgetState extends State<AppWidget> {
               child: AnnotatedRegion<SystemUiOverlayStyle>(
                 value: const SystemUiOverlayStyle(
                   systemStatusBarContrastEnforced: true,
-                  systemNavigationBarColor: Colors.white,
-                  systemNavigationBarDividerColor: Colors.white,
+                  systemNavigationBarColor: ColorStyle.surface,
+                  systemNavigationBarDividerColor: ColorStyle.surface,
                   systemNavigationBarIconBrightness: Brightness.dark,
                   statusBarIconBrightness: Brightness.dark,
                 ),
@@ -92,6 +94,7 @@ class _AppWidgetState extends State<AppWidget> {
             }
             return supportedLocales.first;
           },
+          theme: lightTheme,
           routerConfig: _router,
           title: 'News App',
           debugShowCheckedModeBanner: false,

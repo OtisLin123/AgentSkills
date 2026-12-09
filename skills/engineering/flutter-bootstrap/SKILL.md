@@ -52,7 +52,7 @@ Copy these from the reference app, replacing the package name `flutter_example` 
 | Copy | Change |
 |---|---|
 | `lib/main.dart`, `lib/configurations.dart`, `lib/helper/` | app title |
-| `lib/app/` | `AppDependencies` starts with no repositories; `/flutter-repository` adds them |
+| `lib/app/` | `AppDependencies` starts with no repositories; `/flutter-repository` adds them. `theme/color_style.dart` gets the app's palette (from the design or the team's existing app); keep `app_theme.dart`'s shape and adjust its widget styles to the design |
 | `lib/service/` | drop `sample_api_error.dart` and its converter; keep `ApiService`, `ApiFailure`, `ApiConfig` (base URLs as placeholders), the HTTP and generic error converters |
 | `lib/router/` | `GoRouterPage`: splash plus one entry per tab. `AppTabShell`'s `AppTab`: the app's tabs. `go_router_config.dart`: splash and one branch per tab. `AppNavigator`: `openXxx` for the first tab only. Keep `AppGoRouter` and `RouteExitListener` unchanged, except doc comments that name sample code |
 | `lib/widget/` | nothing: Loading, confirm and error dialogs are shared by every feature |

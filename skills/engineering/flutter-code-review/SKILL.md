@@ -38,6 +38,7 @@ Read the changed code against each applicable **(judge)** rule's wording and exa
 * list and detail, selection in the URL, results on every way of leaving, nothing blocking back (R-RESP-3, R-NAV-3, R-NAV-5, R-NAV-6)
 * what stays on screen vs what happens once (R-BLOC-4)
 * error enums become keys only through the converter (R-I18N-3, R-ERR-1)
+* colours come from the theme or `ColorStyle`, never a `Color` literal in a widget (R-THEME-1)
 
 **Done when:** each applicable (judge) rule is marked pass or fail, with a one-line reason.
 

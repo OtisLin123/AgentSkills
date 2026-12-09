@@ -46,7 +46,7 @@ A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds 
 
 For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6). An action that needs confirming shows `AppConfirmDialog` first, in the View; dismissing it does nothing (`_onDeclineTap` in [sample_invite_list_view.dart](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)).
 
-Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/*.json` (R-I18N-1, R-I18N-2). The View shows `errorKey.tr(context)` and never sees an error enum (R-I18N-3). Arrangement-only responsiveness uses `AppLayout` (R-VIEW-5).
+Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/*.json` (R-I18N-1, R-I18N-2). The View shows `errorKey.tr(context)` and never sees an error enum (R-I18N-3). Arrangement-only responsiveness uses `AppLayout` (R-VIEW-5). Colours and button looks come from the theme; use `ColorStyle.xxx` only for a colour the theme does not cover, never a `Color` literal (R-THEME-1).
 
 **Done when:** the View has no `setState`, no navigation, and no user-visible literal.
 

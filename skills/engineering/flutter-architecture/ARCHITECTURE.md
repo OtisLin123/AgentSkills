@@ -35,6 +35,7 @@ Each rule has an ID and a check type:
 | PageData, PageResultData | [feature/sample/domain/model/](reference/lib/feature/sample/domain/model/) |
 | Routes, typed navigation, tabs | [router/](reference/lib/router/) |
 | Loading, confirm and error dialogs | [widget/](reference/lib/widget/) |
+| Colours and default widget styles | [app/theme/](reference/lib/app/theme/) |
 | Tests | [test/](reference/test/) |
 
 ---
@@ -143,6 +144,10 @@ Self-check: describe the module in one sentence. If it needs "and" to join two t
 - **R-LOCAL-1 (script)** `setState`, `ValueNotifier`, and other local state appear only in leaf widgets. Pages and Views have none.
 - **R-LOCAL-2 (judge)** A value may be local only if one leaf widget reads it and it is never submitted, shared, or needed by a test: password visibility, expand/collapse, `TextEditingController`, `FocusNode`. Anything saved, shared, or read by several widgets belongs in a BLoC.
 - **R-LOCAL-3 (judge)** A leaf widget does not pass its local value out. Text input is the exception: the leaf owns the editing buffer and forwards each change to a Controller intent ([sample_edit_title_field.dart](reference/lib/feature/sample/presentation/sample_edit/widget/sample_edit_title_field.dart)). When the text can change from outside (a Clear button), the leaf takes it from state and copies it into the buffer in `didUpdateWidget`, only when it changed and differs from the buffer ([sample_search_field.dart](reference/lib/feature/sample/presentation/sample_search/widget/sample_search_field.dart)).
+
+### Look
+
+- **R-THEME-1 (judge)** Colours live in one place, [color_style.dart](reference/lib/app/theme/color_style.dart) (`ColorStyle`, `static const` only), and [app_theme.dart](reference/lib/app/theme/app_theme.dart) builds `lightTheme` from them: the colour scheme and the default style of each widget the app uses (buttons, AppBar, dialogs, SnackBar, tab bar, inputs). A widget takes its look from the theme first and uses `ColorStyle.xxx` only for a colour the theme does not cover. No `Color(…)` or `Colors.xxx` (except `Colors.transparent`) outside `lib/app/theme/`.
 
 ### User-visible text
 
