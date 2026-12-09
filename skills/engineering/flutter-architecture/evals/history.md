@@ -251,3 +251,22 @@ Reference example added (user, 2026-12-08): a `sample_search` module above Sampl
 The reference's `lib/service/` was compared with the Dio layer of a real project the user works on. They match: one shared Dio with `post` / `get` / `execute`, `ApiFailure`, a 2xx response as success, a non-2xx response's `code` converted into the API's error enum by its converter, and the HTTP error converter. Remote repositories call `ApiService().post` with a path and a body in the same way.
 
 Decision (user, 2026-12-09): the reference does not copy that project's auth header, because future projects will authenticate differently. The placeholder `X-Auth: need check with user` interceptor was removed from the reference and the eval shell; the auth header is added in `ApiService` once a project's sign-in is decided. Not copied either: logging the auth value on every request, a non-null `ApiResult.code` with a default of the wrong type, and a second, non-Dio API client. 82 reference tests pass; checker 10/10.
+
+## 2026-12-09 — first real pilot: Friends page
+
+A general-purpose agent built a Friends landing page and its empty state (from a real product design, on mock data shaped like a real backend's APIs) in a new app, `friends_pilot`, running bootstrap and the whole chain with one commit per step. Result: analyze clean, 40 tests, checker 9/9 (+1 n/a). It reported 14 places where the skills were unclear or wrong; the user reviewed the code and decided the open ones.
+
+Decisions (user, 2026-12-09):
+1. A confirm dialog before a write is the View's job: confirm → Loading → await → close → error dialog or output (R-FLOW-1, R-VIEW-4).
+2. `loadStatus` means only how loading the data went. A failed write on one item leaves it alone and the list on screen; only a failed fetch sets `failed` (R-BLOC-3, R-STATE-2). SampleEdit's save follows it too.
+3. A write whose API returns no data returns `Either<…, void>` with `Either.right(null)` (R-UC-1, R-REPO-1).
+4. One API serving several actions is one UseCase taking an action enum; the Controller keeps one method per action (R-UC-1). An enum only sent to the server has `code` and no `fromStr` (R-UC-2).
+5. What belongs to a module is what works together as one piece (a list may own its search field); every way to another screen is an output, and the Page navigates (§6 Splitting).
+6. Login state lives in `AppController`. The route builder reads `AppController.instance.userId` and passes it into the Page factory; the module Controller takes it in its constructor and puts it into each event. Nothing below the Router reads AppController for it, so everything can be tested by passing a value (R-PAGE-3, R-PAGE-4, R-COMP-3, R-CTRL-6).
+7. The reference gains a tab root Page with one module, no PageData and no result.
+
+Reference: a new Invites tab (`sample_invite`) shows 1–7 together: its own error enum and converter, a request-only enum, a void write UseCase, a list module with Accept (no confirm) and Decline (confirm), local removal on success, and the Router passing `userId`. SampleEdit's save no longer touches `loadStatus`. A shell smoke test (`test/app/app_test.dart`) now exists, so a freshly bootstrapped app has a test to run. 110 reference tests pass; checker 10/10.
+
+Skills: the repository fake and the reshaped `boot_app` moved from `/flutter-usecase` to `/flutter-repository` step 5, so registering a repository no longer breaks the build; bootstrap may reword sample-naming comments in files it otherwise keeps unchanged, and ports the shell smoke test; page, module, bloc, usecase and repository skills point at the Invites example. The eval shell's `AppController` carries `userId` too.
+
+Open: R-UC-2's `fromStr` throws on an unknown server value; inside a BLoC handler that leaves `onDone` uncompleted and the screen spinning. Kept as is (the user's FlutterSample style) pending a decision. The design's theme (green, avatars) was not ported; the pilot uses Material defaults.

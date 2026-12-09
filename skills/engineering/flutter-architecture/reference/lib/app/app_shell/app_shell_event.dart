@@ -7,3 +7,9 @@ class AppShellSetLocaleEvent extends AppShellEvent {
 
   final Locale locale;
 }
+
+class AppShellSetUserIdEvent extends AppShellEvent {
+  AppShellSetUserIdEvent({required this.userId});
+
+  final String userId;
+}

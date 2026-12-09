@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_example/app/app_dependencies.dart';
+import 'package:flutter_example/app/controller/app_controller.dart';
 import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_data.dart';
 import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_data.dart';
 import 'package:flutter_example/page/sample/sample_page.dart';
@@ -9,6 +10,8 @@ import 'package:flutter_example/page/sample_counter/sample_counter_page.dart';
 import 'package:flutter_example/page/sample_counter/sample_counter_page_factory.dart';
 import 'package:flutter_example/page/sample_edit/sample_edit_page.dart';
 import 'package:flutter_example/page/sample_edit/sample_edit_page_factory.dart';
+import 'package:flutter_example/page/sample_invite/sample_invite_page.dart';
+import 'package:flutter_example/page/sample_invite/sample_invite_page_factory.dart';
 import 'package:flutter_example/page/setting/setting_page.dart';
 import 'package:flutter_example/page/splash/splash_page.dart';
 import 'package:flutter_example/router/app_go_router.dart';
@@ -113,6 +116,25 @@ GoRouter createGoRouter({
                 name: GoRouterPage.sampleDetail.name,
                 path: GoRouterPage.sampleDetail.path,
                 pageBuilder: (context, state) => _samplePage(deps, state),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                name: GoRouterPage.sampleInvite.name,
+                path: GoRouterPage.sampleInvite.path,
+                // Login state lives in AppController; the Router reads it
+                // here and passes it down, so nothing below reads it.
+                pageBuilder: (context, state) => NoTransitionPage(
+                  key: state.pageKey,
+                  child: SampleInvitePage(
+                    create: () => createSampleInvitePageController(
+                      deps,
+                      userId: AppController.instance.userId,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

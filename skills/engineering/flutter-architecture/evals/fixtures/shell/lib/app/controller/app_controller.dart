@@ -20,4 +20,14 @@ class AppController {
   void setLocale(Locale locale) {
     appShellBloc.add(AppShellSetLocaleEvent(locale: locale));
   }
+
+  /// The signed-in user's id. Sign-in sets it; this app has no sign-in, so it
+  /// stays empty unless a test sets it. The Router reads it when it builds a
+  /// Page that needs it and passes it into the Page factory; no Page, View,
+  /// Controller, BLoC or UseCase reads it here.
+  String get userId => appShellBloc.state.userId;
+
+  void setUserId(String userId) {
+    appShellBloc.add(AppShellSetUserIdEvent(userId: userId));
+  }
 }

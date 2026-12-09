@@ -51,8 +51,9 @@ class SampleEditBloc extends Bloc<SampleEditEvent, SampleEditState> {
     emit(state.copyWith(title: event.title));
   }
 
-  /// The View shows a Loading dialog around this, so the form stays on
-  /// screen: the View renders the form whenever [SampleEditState.item] is set.
+  /// A write. It never touches [SampleEditState.loadStatus], which means only
+  /// how loading the item went: the View shows a Loading dialog around this
+  /// and, on failure, an error dialog, while the form stays on screen.
   Future<void> _onSampleEditSaveEvent(
     SampleEditSaveEvent event,
     Emitter<SampleEditState> emit,
@@ -62,19 +63,15 @@ class SampleEditBloc extends Bloc<SampleEditEvent, SampleEditState> {
       event.onDone.complete(Either.left(SampleApiError.unknown));
       return;
     }
-    emit(state.copyWith(loadStatus: LoadStatus.inProgress));
     final result = await updateSampleUsecase.call(id: id, title: state.title);
     if (result.isLeft) {
       event.onDone.complete(
         Either.left(result.left?.error ?? SampleApiError.unknown),
       );
-      emit(state.copyWith(loadStatus: LoadStatus.failed));
       return;
     }
 
     event.onDone.complete(Either.right(null));
-    emit(
-      state.copyWith(loadStatus: LoadStatus.succeed, item: () => result.right),
-    );
+    emit(state.copyWith(item: () => result.right));
   }
 }

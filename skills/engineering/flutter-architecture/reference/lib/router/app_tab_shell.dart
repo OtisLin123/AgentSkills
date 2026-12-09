@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 /// Top-level tabs, in the order of the StatefulShellRoute branches.
 enum AppTab {
   sample(icon: Icons.list, labelKey: 'tab_sample'),
+  sampleInvite(icon: Icons.mail, labelKey: 'tab_sample_invite'),
   setting(icon: Icons.settings, labelKey: 'tab_setting');
 
   const AppTab({required this.icon, required this.labelKey});

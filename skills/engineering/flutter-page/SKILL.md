@@ -18,6 +18,7 @@ Run `/flutter-architecture` first (sections 9 and 10). Build each module with `/
 | Composes several modules (list and detail, wide and narrow, a refresh across them) | [page/sample/](../flutter-architecture/reference/lib/page/sample/) |
 | Has one module and returns a result on an action (save) | [sample_edit_page.dart](../flutter-architecture/reference/lib/page/sample_edit/sample_edit_page.dart) |
 | Returns its current value on any back | [sample_counter_page.dart](../flutter-architecture/reference/lib/page/sample_counter/sample_counter_page.dart) |
+| A tab root with one module, no PageData, no result | [page/sample_invite/](../flutter-architecture/reference/lib/page/sample_invite/) |
 | Constructs nothing | [setting_page.dart](../flutter-architecture/reference/lib/page/setting/setting_page.dart) |
 
 Decide where it goes: drill-down inside a tab stays on the Page's own Navigator and keeps the TabBar; an independent flow (editor, login, checkout) goes on the root Navigator with its own top-level path (R-NAV-4).
@@ -34,7 +35,7 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 
 ### 3. Factory and Page Controller
 
-* `<page>_page_factory.dart`: one top-level function, `createXxxPageController(AppDependencies deps)`, building UseCases → BLoCs → Controllers. It is the only place they are constructed (R-COMP-2). A Page that constructs nothing has no factory.
+* `<page>_page_factory.dart`: one top-level function, `createXxxPageController(AppDependencies deps)` (plus app state the Page needs, such as `{required String userId}`), building UseCases → BLoCs → Controllers. It is the only place they are constructed (R-COMP-2). A Page that constructs nothing has no factory.
 * A Page with one module uses that module's Controller directly.
 * A Page with several modules, or state shared by them, gets `<page>_page_controller.dart` (plus `bloc/`): it holds the module Controllers, covers their `init` / `dispose`, and has one method per coordination (`select(id)`, `refresh()` merging results into one `ActionResult`), like [sample_page_controller.dart](../flutter-architecture/reference/lib/page/sample/sample_page_controller.dart) (R-PAGE-2). Test it without widgets, like [sample_page_controller_test.dart](../flutter-architecture/reference/test/page/sample/sample_page_controller_test.dart).
 * One module's result feeding another (a list's count shown in a filter bar): the Page Controller awaits the first module's intent, then reads its state and calls the other's input method (R-CTRL-7). Never a state listener.
@@ -55,7 +56,7 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 
 ### 5. Route and AppNavigator
 
-* Add the name and path to [go_router_page.dart](../flutter-architecture/reference/lib/router/go_router_page.dart), and the route to [go_router_config.dart](../flutter-architecture/reference/lib/router/go_router_config.dart). The builder passes `create: () => createXxxPageController(deps)` and PageData from `extra` or the path parameters; it constructs nothing (R-COMP-3). A list-and-detail Page uses sibling routes `/x` and `/x/:id` sharing one page key, like `_samplePage` (R-NAV-3).
+* Add the name and path to [go_router_page.dart](../flutter-architecture/reference/lib/router/go_router_page.dart), and the route to [go_router_config.dart](../flutter-architecture/reference/lib/router/go_router_config.dart). The builder passes `create: () => createXxxPageController(deps)`, app state read from `AppController` (`userId: AppController.instance.userId`, R-PAGE-3), and PageData from `extra` or the path parameters; it constructs nothing (R-COMP-3). A list-and-detail Page uses sibling routes `/x` and `/x/:id` sharing one page key, like `_samplePage` (R-NAV-3).
 * Add typed methods to [app_navigator.dart](../flutter-architecture/reference/lib/router/app_navigator.dart): `openXxx` returns `popped ?? holder.value ?? declared back value`; `closeXxx` pops, or goes to the natural parent on a cold deep link (R-NAV-1, R-NAV-2, R-NAV-5). Only Pages call `AppNavigator`.
 
 **Done when:** the Page opens from the caller and from a cold deep link, and callers never receive `null`.

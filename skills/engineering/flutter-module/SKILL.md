@@ -13,6 +13,7 @@ Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flut
 |---|---|
 | Loads and shows data, retry on error | [sample_list/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/) |
 | Loads by an id the Page gives it | [sample_detail/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/) |
+| A list whose items have write actions (accept, decline), some confirmed first | [sample_invite_list/](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/) |
 | A form that saves | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
 | A search box whose text can be cleared from outside | [sample_search/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/) |
 | Only sync events | [sample_counter/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/) |
@@ -21,7 +22,7 @@ Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flut
 
 ### 1. Check the scope
 
-Say what the module does in one sentence. If it needs "and" to join two things that each work alone (filter **and** list), make two modules (R-MOD-1). Loading, error and empty states of the same data stay in one module.
+Say what the module does in one sentence. If it needs "and" to join two things that each work alone (filter **and** list), make two modules (R-MOD-1). Loading, error and empty states of the same data stay in one module. What belongs is decided by what works together as one piece (a list may own its search field); every way out to another screen is an output (R-MOD-1, R-VIEW-3).
 
 List its **inputs** (Controller methods the Page calls: `load(id)`, `setSelected(id)`) and **outputs** (View callbacks: `onItemTap(id)`, `onSaved()`).
 
@@ -35,7 +36,7 @@ A plain class taking its BLoC (and the error converter, when it reports errors) 
 * **Fire-and-forget** (`init()` loading, retry, `load(id)`): add the event with a Completer and don't await it; the outcome shows through state. If retrying needs input the Page owns (a filtered list's query), make retry an output callback (`onRetry`) instead; the Page Controller repeats the query (R-CTRL-3). A `reload()` the Page may await returns `Future<ActionResult>` like [sample_list_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart).
 * **Sync** (`setSelected`, a toggle): `void`, one `bloc.add`.
 
-A module that needs an id loads nothing in `init()` (R-CTRL-6). An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).
+A module that needs an id loads nothing in `init()` (R-CTRL-6). Fixed context such as the signed-in `userId` comes through the Controller's constructor and goes into each event; that module may load in `init()`. An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).
 
 **Done when:** every intent the View and the Page need exists, and nothing outside the Controller calls `bloc.add` (R-LAYER-1).
 
@@ -43,7 +44,7 @@ A module that needs an id loads nothing in `init()` (R-CTRL-6). An error kept in
 
 A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds only through `BlocBuilder(bloc: controller.bloc, …)`, never navigates, never calls `init()` / `dispose()` (R-VIEW-1, R-VIEW-3). No `BlocListener` / `BlocConsumer` (R-VIEW-2). Render each `LoadStatus` and the empty state.
 
-For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6).
+For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6). An action that needs confirming shows `AppConfirmDialog` first, in the View; dismissing it does nothing (`_onDeclineTap` in [sample_invite_list_view.dart](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)).
 
 Text: `'key'.tr(context)` with snake_case keys, added to **every** `assets/i18n/*.json` (R-I18N-1, R-I18N-2). The View shows `errorKey.tr(context)` and never sees an error enum (R-I18N-3). Arrangement-only responsiveness uses `AppLayout` (R-VIEW-5).
 

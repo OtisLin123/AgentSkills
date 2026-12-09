@@ -1,6 +1,6 @@
 ---
 name: flutter-repository
-description: Create a Flutter repository seam (DTO, interface, mock, remote, error enum and converter) by copying the flutter-architecture reference app. Use when adding an API or data source, a mock for offline/demo runs, or an API error enum and its converter. Requires lib/service — /flutter-bootstrap if missing.
+description: Create a Flutter repository seam (DTO, interface, mock, remote, error enum and converter) and its test fake by copying the flutter-architecture reference app. Use when adding an API or data source, a mock for offline/demo runs, or an API error enum and its converter. Requires lib/service — /flutter-bootstrap if missing.
 ---
 
 # Create Flutter Repository
@@ -25,9 +25,9 @@ Map the payload with `fromJson`, `toJson` and `copyWith`, like [sample_dto.dart]
 
 ### 3. Interface, remote, mock
 
-* `i_<name>_repository.dart`: one method per operation, returning `Future<Either<ApiFailure<<Name>ApiError>, Dto>>`.
+* `i_<name>_repository.dart`: one method per operation, returning `Future<Either<ApiFailure<<Name>ApiError>, Dto>>` (a `List<Dto>`, or `void` for a write whose API returns no data).
 * `<name>_repository.dart`: calls `ApiService` with the converter and branches with `isLeft` / `isRight`, never `.fold()` or `!` (R-EITHER-1).
-* `<name>_mock_repository.dart`: returns sample data, `notFound` for an unknown id, with an optional delay for demo runs. Tests never use it: they use a fake (`/flutter-usecase` writes it, R-TEST-2).
+* `<name>_mock_repository.dart`: returns sample data, `notFound` for an unknown id, with an optional delay for demo runs. Tests never use it: they use a fake (step 5, R-TEST-2).
 
 **Done when:** all three analyze.
 
@@ -36,3 +36,12 @@ Map the payload with `fromJson`, `toJson` and `copyWith`, like [sample_dto.dart]
 Add the repository to [app_dependencies.dart](../flutter-architecture/reference/lib/app/app_dependencies.dart) as its **interface**, choosing mock or remote from `USE_MOCK`. It is the only file that imports either implementation (R-DEP-2, R-COMP-1).
 
 **Done when:** `check_rules.py` passes R-DEP-2.
+
+### 5. Fake and test boot
+
+Registering makes `AppDependencies` require this repository, so the test helper that boots the app no longer compiles. Fix it in this step, not later:
+
+* Write `test/repository/fake_<name>_repository.dart` like [fake_sample_repository.dart](../flutter-architecture/reference/test/repository/fake_sample_repository.dart): it implements the interface, returns Left when an error field is set, counts calls, and can hold a call in flight with a `Completer`. UseCase, BLoC, View and Page tests all reuse it (R-TEST-2).
+* If `test/helpers/boot_app.dart` still takes `deps` (a fresh shell has no fake to build), change it to the reference's [boot_app.dart](../flutter-architecture/reference/test/helpers/boot_app.dart): it builds this fake, boots the app on it, and returns it so Page tests can set errors and read call counts. With a second repository, add its fake to the same helper.
+
+**Done when:** `flutter analyze` is clean and `flutter test` passes.

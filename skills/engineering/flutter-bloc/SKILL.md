@@ -13,6 +13,7 @@ Run `/flutter-architecture` first (section 8). Copy the closest reference BLoC:
 |---|---|
 | Loads data, with a query a newer one can overtake | [sample_list/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/bloc/) (request counter) |
 | Loads by id, reloads, clears | [sample_detail/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/bloc/) |
+| A loaded list with per-item writes (no `loadStatus` change) | [sample_invite_list/bloc/](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/bloc/) |
 | Holds form input and saves | [sample_edit/bloc/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/bloc/) |
 | Only sync events | [sample_counter/bloc/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/bloc/) |
 | A Page's shared state | [page/sample/bloc/](../flutter-architecture/reference/lib/page/sample/bloc/) |
@@ -29,13 +30,13 @@ Module BLoCs live in `lib/feature/<f>/presentation/<module>/bloc/`, Page BLoCs i
 
 ### 2. State
 
-One class with `copyWith` and `final` fields; a clearable nullable field takes `T? Function()?` in `copyWith`. `LoadStatus` only when it loads asynchronously. An error that stays on screen is kept as the enum, never as text (R-STATE-1, R-STATE-2).
+One class with `copyWith` and `final` fields; a clearable nullable field takes `T? Function()?` in `copyWith`. `LoadStatus` only when it loads asynchronously, and it means only how loading went. An error that stays on screen is kept as the enum, never as text (R-STATE-1, R-STATE-2).
 
 **Done when:** state analyzes.
 
 ### 3. BLoC
 
-The constructor takes UseCases only, plus an optional initial state so View tests can seed it. Async handler order: emit `inProgress` → call the UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` (R-BLOC-3). What stays on screen goes in state; dialogs, snackbars and navigation are left to whoever awaits `onDone` (R-BLOC-4).
+The constructor takes UseCases only, plus an optional initial state so View tests can seed it. Async handler order for a load: emit `inProgress` → call the UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` (R-BLOC-3). A write (a save, accepting one item) leaves `loadStatus` alone: complete `onDone`, and on success emit the changed data; on failure emit nothing. What stays on screen goes in state; dialogs, snackbars and navigation are left to whoever awaits `onDone` (R-BLOC-4).
 
 **Done when:** success and failure both update state and complete `onDone`.
 

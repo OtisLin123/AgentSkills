@@ -46,14 +46,28 @@ void main() {
     expect(repository.items.first.title, 'Renamed');
   });
 
-  test('save failure: onDone is Left, the item stays', () async {
+  test('a save in flight leaves loadStatus alone', () async {
+    final gate = Completer<void>();
+    repository.holdUpdate = gate;
+    final completer = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditSaveEvent(onDone: completer));
+    await pumpEventQueue();
+
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+
+    gate.complete();
+    await completer.future;
+  });
+
+  test('save failure: onDone is Left, the item and loadStatus stay', () async {
     repository.updateError = SampleApiError.badRequest;
     final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(SampleEditSaveEvent(onDone: completer));
 
     expect((await completer.future).left, SampleApiError.badRequest);
     await pumpEventQueue();
-    expect(bloc.state.loadStatus, LoadStatus.failed);
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+    expect(bloc.state.error, isNull);
     expect(bloc.state.item?.title, 'First');
   });
 }

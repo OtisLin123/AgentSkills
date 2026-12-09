@@ -22,11 +22,16 @@ Each rule has an ID and a check type:
 | A module that loads (View + Controller + BLoC) | [sample_list/](reference/lib/feature/sample/presentation/sample_list/) |
 | A search box beside a list: a text field cleared from outside, the newest query wins | [sample_search/](reference/lib/feature/sample/presentation/sample_search/), [sample_list_bloc.dart](reference/lib/feature/sample/presentation/sample_list/bloc/sample_list_bloc.dart), `applySearch` / `clearSearch` in [sample_page_controller.dart](reference/lib/page/sample/sample_page_controller.dart) |
 | A module that saves | [sample_edit/](reference/lib/feature/sample/presentation/sample_edit/) |
+| A module that writes one item of a loaded list (accept, decline): confirm first, the list stays on screen on failure | [sample_invite_list/](reference/lib/feature/sample_invite/presentation/sample_invite_list/) |
+| A write whose API returns no data; one API that serves several actions | [manage_sample_invite_usecase.dart](reference/lib/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart) |
+| An enum that is only sent to the server | [sample_invite_manage_type.dart](reference/lib/feature/sample_invite/domain/enum/sample_invite_manage_type.dart) |
 | A module with only sync events | [sample_counter/](reference/lib/feature/sample_counter/presentation/sample_counter/) |
 | A Page with one module that returns a result on an action | [sample_edit_page.dart](reference/lib/page/sample_edit/sample_edit_page.dart) |
 | A Page that returns its current value on any back | [sample_counter_page.dart](reference/lib/page/sample_counter/sample_counter_page.dart) |
 | A Page that composes and coordinates modules (wide/narrow, list/detail) | [page/sample/](reference/lib/page/sample/) |
+| A tab root Page with one module, no PageData, no result | [page/sample_invite/](reference/lib/page/sample_invite/) |
 | A static Page | [setting_page.dart](reference/lib/page/setting/setting_page.dart) |
+| The signed-in user, passed into a Page | [app_controller.dart](reference/lib/app/controller/app_controller.dart), the `sampleInvite` branch in [go_router_config.dart](reference/lib/router/go_router_config.dart) |
 | PageData, PageResultData | [feature/sample/domain/model/](reference/lib/feature/sample/domain/model/) |
 | Routes, typed navigation, tabs | [router/](reference/lib/router/) |
 | Loading, confirm and error dialogs | [widget/](reference/lib/widget/) |
@@ -118,6 +123,8 @@ Page ─▶ Controller ─▶ BLoC ─▶ UseCase ─▶ I…Repository ◀─ R
 
 A module owns one independently operable piece of functionality. Split when one part's output is another's input (filter → list), when the parts have different data sources or refresh timing, or when one part may appear alone in another layout (list vs detail). Do not split states or operations of the same data (loading/error/empty of one list; the fields and submit button of one form).
 
+What belongs to a module depends on how the piece is defined, not on the widget: a list may own its search field when the two only make sense together, and then the module decides when the field shows (hidden in the empty state). Navigation never belongs to a module: every way out is an output callback, and the Page navigates (R-VIEW-3).
+
 Self-check: describe the module in one sentence. If it needs "and" to join two things that each work on their own, split.
 
 - **R-MOD-1 (judge)** Each module passes the self-check.
@@ -128,7 +135,7 @@ Self-check: describe the module in one sentence. If it needs "and" to join two t
 - **R-VIEW-1 (judge)** A View is a `StatelessWidget`, never calls `init()` or `dispose()`, and rebuilds only through `BlocBuilder<XxxBloc, XxxState>(bloc: controller.bloc, …)`.
 - **R-VIEW-2 (script)** No `BlocListener` or `BlocConsumer` anywhere: what happens once follows an await, never a state listener.
 - **R-VIEW-3 (judge)** Its constructor takes its Controller plus output callbacks. Outputs leave the module only through them. It never navigates.
-- **R-VIEW-4 (judge)** A View holds no logic beyond choosing what to render, plus the flow of its own actions: await the Controller, then show feedback or call an output callback ([sample_edit_view.dart](reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart), R-FLOW-1).
+- **R-VIEW-4 (judge)** A View holds no logic beyond choosing what to render, plus the flow of its own actions: a confirm dialog when the action needs one, await the Controller, then show feedback or call an output callback ([sample_edit_view.dart](reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart), R-FLOW-1).
 - **R-VIEW-5 (judge)** Arrangement-only responsiveness (columns, spacing) stays inside the View, using `AppLayout`.
 
 ### Local UI state
@@ -154,7 +161,7 @@ Reference: [sample_edit_controller.dart](reference/lib/feature/sample/presentati
 - **R-CTRL-3 (judge)** **Fire-and-forget intent** (`init()` loading, a retry button): add the event with a Completer and don't await it. The outcome shows through state (`LoadStatus`, `error`). Whether a load is awaited is the caller's choice: the module shows its outcome through state either way. Retry stays inside the module when the module keeps the query it last ran in its own state ([sample_list_controller.dart](reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart)). When retrying needs input the Page owns, the retry button is an output callback (`onRetry`) and the Page Controller repeats the query.
 - **R-CTRL-4 (judge)** **Sync intent** (counter +/−, toggles, `setSelected`): `void`, one `bloc.add`.
 - **R-CTRL-5 (judge)** A persistent error kept in state is shown through `controller.errorKey(state.error)`.
-- **R-CTRL-6 (judge)** Read methods over state are allowed (`getValue()`). Public input methods are the module's API for its Page (`load(id)`, `setSelected(id)`). A module that needs a parameter to load does not fetch in `init()`; it loads when the Page calls it.
+- **R-CTRL-6 (judge)** Read methods over state are allowed (`getValue()`). Public input methods are the module's API for its Page (`load(id)`, `setSelected(id)`). A module that needs a parameter to load does not fetch in `init()`; it loads when the Page calls it. Fixed context that does not change while the module lives (the signed-in `userId`) is not such a parameter: it comes through the Controller's constructor, the Controller puts it into each event, the BLoC, UseCase and repository take it as a call parameter, and the module may fetch in `init()` ([sample_invite_list_controller.dart](reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_controller.dart)).
 - **R-CTRL-7 (judge)** **Getters lag intents.** A getter reads `bloc.state`, which shows an intent only after the BLoC handled it. Within one method, use the value you just passed instead of reading it back. After awaiting an intent's `Future`, the Page Controller may read the module's state (`await list.load(q); filter.setCount(list.resultCount);`): the handler completes `onDone` and emits in the same step (R-BLOC-3). If a newer request overtook it, state shows the newer one instead, which is what the screen should show; read state, not the awaited result.
 
 ---
@@ -165,10 +172,10 @@ Reference: [sample_list/bloc/](reference/lib/feature/sample/presentation/sample_
 
 - **R-BLOC-1 (judge)** Events are `<Module><Verb>Event` under an abstract `<Module>Event`. Every event whose handler awaits carries `Completer<Either<XxxApiError, void>> onDone`. Sync events carry none.
 - **R-BLOC-2 (judge)** The Completer's success side is `void`. Data never travels through it; it goes into state.
-- **R-BLOC-3 (judge)** Async handler order: emit `inProgress` → call the UseCase → branch with `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` with data or error. When a newer request can overtake an older one (a search), keep a request counter in state, always complete `onDone`, and emit the result only if the request is still the newest ([sample_list_bloc.dart](reference/lib/feature/sample/presentation/sample_list/bloc/sample_list_bloc.dart)). Comparing the query is not enough: after A → B → A, the first A's late answer matches.
+- **R-BLOC-3 (judge)** Async handler order for a load: emit `inProgress` → call the UseCase → branch with `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` with data or error. When a newer request can overtake an older one (a search), keep a request counter in state, always complete `onDone`, and emit the result only if the request is still the newest ([sample_list_bloc.dart](reference/lib/feature/sample/presentation/sample_list/bloc/sample_list_bloc.dart)). Comparing the query is not enough: after A → B → A, the first A's late answer matches. A write (a save; accepting or deleting one item) never touches `loadStatus`: call the UseCase → branch → complete `onDone` → on success emit the changed data (an item removed locally, no refetch); on failure emit nothing, since the Loading and error dialogs cover it and the list stays on screen ([sample_invite_list_bloc.dart](reference/lib/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_bloc.dart), [sample_edit_bloc.dart](reference/lib/feature/sample/presentation/sample_edit/bloc/sample_edit_bloc.dart)).
 - **R-BLOC-4 (judge)** **What stays on screen is state; what happens once is done by whoever awaited.** Loading, error screens, and data are state. Dialogs, snackbars, and navigation follow an await, in a widget.
 - **R-STATE-1 (judge)** State is one class with `copyWith`, all fields `final`. No subclass tree, no Equatable. A nullable field's `copyWith` takes `T? Function()?` so it can be cleared.
-- **R-STATE-2 (judge)** `LoadStatus` is present when the BLoC loads asynchronously, and absent otherwise. Derived flags are getters.
+- **R-STATE-2 (judge)** `LoadStatus` means only how loading the data went: a failed fetch makes it `failed` (an error screen with Retry); a failed write on one item does not (R-BLOC-3). It is present when the BLoC loads asynchronously, and absent otherwise. Derived flags are getters.
 
 ---
 
@@ -178,16 +185,16 @@ Reference: [sample_list/bloc/](reference/lib/feature/sample/presentation/sample_
 
 - **R-PAGE-1 (judge)** The Page widget does only what needs a `BuildContext`: layout, navigation, Loading and dialogs, and lifecycle. Everything else is in a Controller.
 - **R-PAGE-2 (judge)** **Coordination lives in the Page's Controller.** A Page with several modules, or with state shared by them, has `<page>_page_controller.dart` (plus `bloc/` when it holds state). It holds the module Controllers, calls their input methods, merges their results, and covers their `init` / `dispose` ([sample_page_controller.dart](reference/lib/page/sample/sample_page_controller.dart)). The widget passes `controller.list` and `controller.detail` to the Views and calls the Page Controller on their outputs. A Page with one module uses that module's Controller directly ([sample_edit_page.dart](reference/lib/page/sample_edit/sample_edit_page.dart)).
-- **R-PAGE-3 (script)** Every dependency comes in through a constructor. No `InheritedWidget` of our own, `context.read` / `watch` / `select`, `Provider.of`, or service locator in `lib/feature/**` or `lib/page/**`. App-shell singletons (`AppGoRouter.instance`, `AppController`) are fine.
+- **R-PAGE-3 (script)** Every dependency comes in through a constructor. No `InheritedWidget` of our own, `context.read` / `watch` / `select`, `Provider.of`, or service locator in `lib/feature/**` or `lib/page/**`. App-shell singletons are fine for app-shell actions (`AppGoRouter.instance`, `AppController.instance.setLocale`). App state a Page needs, such as the signed-in user, is read only by the route builder and passed in (R-COMP-3), so the Page and everything under it can be tested by passing a value.
 
 ### Lifecycle
 
-- **R-PAGE-4 (judge)** The route builder passes `create: () => createXxxPageController(deps)`. The Page is a `StatefulWidget` used only for lifecycle: `late final controller = widget.create();`, `init()` in `initState`, `dispose()` in `dispose`. No `setState`. Builders re-run on every navigation; the Page calls `create` once.
+- **R-PAGE-4 (judge)** The route builder passes `create: () => createXxxPageController(deps)`, plus any app state the Page needs (`userId: AppController.instance.userId`), read when the Page calls `create`. The Page is a `StatefulWidget` used only for lifecycle: `late final controller = widget.create();`, `init()` in `initState`, `dispose()` in `dispose`. No `setState`. Builders re-run on every navigation; the Page calls `create` once. A tab's Page stays alive while other tabs show, so app state passed in at `create` does not follow later changes; when sign-in exists, signing out must rebuild the tabs (not shown yet).
 - **R-PAGE-5 (judge)** The creator disposes. Controllers outlive layout changes: a module removed from the tree by a wide ↔ narrow switch keeps its Controller and state.
 
 ### Flows
 
-- **R-FLOW-1 (judge)** **A write.** The widget that owns the action shows `showLoadingDialog`, awaits the Controller, then calls `closeLoadingDialog`. On failure it shows `AppErrorDialog` with `errorKey.tr(context)`. On success the first and only thing it does is call the output callback (`onSaved()`). The Page then writes the result into the holder first, and only then decides what follows: stay, show a success dialog, or leave. How it reports a save it stays on (a dialog, a SnackBar) is the Page's choice ([sample_edit_view.dart](reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart), [sample_edit_page.dart](reference/lib/page/sample_edit/sample_edit_page.dart)). The Loading dialog blocks taps, Android back and iOS swipe back, so nobody leaves mid-write; nothing else blocks leaving.
+- **R-FLOW-1 (judge)** **A write.** The widget that owns the action shows `showLoadingDialog`, awaits the Controller, then calls `closeLoadingDialog`. On failure it shows `AppErrorDialog` with `errorKey.tr(context)`. On success the first and only thing it does is call the output callback (`onSaved()`). The Page then writes the result into the holder first, and only then decides what follows: stay, show a success dialog, or leave. When the action needs confirming (decline, delete), the View shows `AppConfirmDialog` first; dismissing it does nothing, confirming continues with Loading ([sample_invite_list_view.dart](reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)). How it reports a save it stays on (a dialog, a SnackBar) is the Page's choice ([sample_edit_view.dart](reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart), [sample_edit_page.dart](reference/lib/page/sample_edit/sample_edit_page.dart)). The Loading dialog blocks taps, Android back and iOS swipe back, so nobody leaves mid-write; nothing else blocks leaving.
 - **R-FLOW-2 (judge)** **A Page that awaits.** When the Page starts an action (a refresh in its AppBar), it follows the same shape: Loading → `await controller.refresh()` → close → one error dialog. The Page Controller merges several modules' results into one `ActionResult` ([sample_page.dart](reference/lib/page/sample/sample_page.dart) `_onRefreshTap`).
 
 ### Responsive composition
@@ -205,7 +212,7 @@ Reference: [sample_list/bloc/](reference/lib/feature/sample/presentation/sample_
 
 Reference: [app_navigator.dart](reference/lib/router/app_navigator.dart), [go_router_config.dart](reference/lib/router/go_router_config.dart), [go_router_page.dart](reference/lib/router/go_router_page.dart).
 
-- **R-NAV-1 (judge)** All navigation goes through `AppNavigator`: one typed method per destination, taking the target's PageData fields and returning its PageResultData. Only `AppNavigator` calls `AppGoRouter`, except the dialogs in `lib/widget/`, which use it to close themselves. Routes are named in the `GoRouterPage` enum; callers navigate by name and fill path parameters with `pathParameters`, only inside `AppNavigator`. Only Pages call `AppNavigator`.
+- **R-NAV-1 (judge)** All navigation goes through `AppNavigator`: one typed method per destination, taking the target's PageData fields and returning its PageResultData. Only `AppNavigator` calls `AppGoRouter`, except the dialogs in `lib/widget/`, which use it to close themselves. Routes are named in the `GoRouterPage` enum; callers navigate by name and fill path parameters with `pathParameters`, only inside `AppNavigator`. Only Pages call `AppNavigator`. A method may open a route in another tab; the TabBar switches to it (`showSampleDetail`, called from the Invites tab).
 - **R-NAV-2 (judge)** A close method pops with the result, or, when there is nothing to pop (a cold deep link), goes to the Page's natural parent.
 - **R-NAV-3 (judge)** **Selection in the URL.** `/x` and `/x/:id` are sibling routes sharing one page key, so moving between them updates the same Page. The Page owns the selection and keeps the URL in step with it. A URL change it did not make (a deep link, re-tapping the tab) is applied in `didUpdateWidget`.
 - **R-NAV-4 (judge)** Drill-down inside a Page stays on the Page's Navigator and keeps the TabBar. An independent flow (an editor, login, checkout) goes on the root Navigator as its own Page, with its own top-level path (`/sample-edit/:sampleId`).
@@ -224,9 +231,9 @@ Retired, do not use: FlutterSample's generic `PageResult<T>`; `BackResultGesture
 
 ### UseCase and repository
 
-- **R-UC-1 (judge)** One UseCase is one operation, returning `Either<ApiFailure<XxxApiError>, Entity>` ([get_sample_usecase.dart](reference/lib/feature/sample/domain/usecase/get_sample_usecase.dart)).
-- **R-UC-2 (judge)** It maps DTO → entity. Wire strings that are categories become an enhanced enum with `code` and a `fromStr` that throws on an unknown value ([some_type_enum.dart](reference/lib/feature/sample/domain/enum/some_type_enum.dart)).
-- **R-REPO-1 (judge)** `lib/repository/` is organised by API, not by feature: DTO in `domain/model/` (non-null fields, `?? ''` when parsing), `i_<name>_repository.dart`, `<name>_repository.dart`, `<name>_mock_repository.dart`. Interface methods return `Either<ApiFailure<XxxApiError>, Dto>`.
+- **R-UC-1 (judge)** One UseCase per API operation, returning `Either<ApiFailure<XxxApiError>, Entity>` (or a `List`) ([get_sample_usecase.dart](reference/lib/feature/sample/domain/usecase/get_sample_usecase.dart)). A write whose API returns no data returns `Either<ApiFailure<XxxApiError>, void>` with `Either.right(null)`. One API that serves several actions (accept, decline) is one UseCase taking an action enum; the Controller still has one method per action ([manage_sample_invite_usecase.dart](reference/lib/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart)).
+- **R-UC-2 (judge)** It maps DTO → entity. Wire strings that are categories become an enhanced enum with `code` and a `fromStr` that throws on an unknown value ([some_type_enum.dart](reference/lib/feature/sample/domain/enum/some_type_enum.dart)). An enum that is only sent to the server (an action type) has `code` and no `fromStr` ([sample_invite_manage_type.dart](reference/lib/feature/sample_invite/domain/enum/sample_invite_manage_type.dart)).
+- **R-REPO-1 (judge)** `lib/repository/` is organised by API, not by feature: DTO in `domain/model/` (non-null fields, `?? ''` when parsing), `i_<name>_repository.dart`, `<name>_repository.dart`, `<name>_mock_repository.dart`. Interface methods return `Either<ApiFailure<XxxApiError>, Dto>` (a `List<Dto>`, or `void` for a write with no data).
 - **R-REPO-2 (judge)** Mock and remote are separate classes. The mock may add a delay; tests never use it (R-TEST-2).
 
 ### Errors
@@ -239,7 +246,7 @@ Retired, do not use: FlutterSample's generic `PageResult<T>`; `BackResultGesture
 
 - **R-COMP-1 (judge)** [app_dependencies.dart](reference/lib/app/app_dependencies.dart) is the only place that picks repository implementations, switched by `--dart-define=USE_MOCK=true`.
 - **R-COMP-2 (judge)** `lib/page/<page>/<page>_page_factory.dart` holds the Page's factory function, the only place that constructs UseCases, BLoCs, and Controllers ([sample_page_factory.dart](reference/lib/page/sample/sample_page_factory.dart)). A Page with nothing to construct has no factory.
-- **R-COMP-3 (judge)** Route builders only build the Page: route parameters, PageData, and the `create` function. They construct nothing themselves.
+- **R-COMP-3 (judge)** Route builders only build the Page: route parameters, PageData, app state read from `AppController` (the signed-in user), and the `create` function. They construct nothing themselves.
 
 ### Security (when a change touches auth, config, or storage)
 
@@ -259,14 +266,14 @@ Paths mirror `lib/` under `test/`. Skills write these tests with the code.
 | BLoC | ✅ | Success and failure: `onDone` and state | [sample_list_bloc_test.dart](reference/test/feature/sample/presentation/sample_list/bloc/sample_list_bloc_test.dart) |
 | View | ✅ | Each `LoadStatus` renders; each intent reaches the Controller; a write's Loading → await → close → callback order | [sample_list_view_test.dart](reference/test/feature/sample/presentation/sample_list/sample_list_view_test.dart), [sample_edit_view_test.dart](reference/test/feature/sample/presentation/sample_edit/sample_edit_view_test.dart) |
 | Page Controller | ✅ when it coordinates | Selection, merged results, without widgets | [sample_page_controller_test.dart](reference/test/page/sample/sample_page_controller_test.dart) |
-| Page | ✅ | Wide vs narrow; every way of leaving (AppBar back, Android back, iOS swipe); the exact result from the `AppNavigator.openXxx` Future | [test/page/](reference/test/page/) |
+| Page | ✅ | Wide vs narrow, when it branches; every way of leaving (AppBar back, Android back, iOS swipe) and the exact result from the `AppNavigator.openXxx` Future, when it returns one; each output's effect (a SnackBar, a navigation); app state passed in reaches the repository | [test/page/](reference/test/page/) |
 | Module Controller, remote repository | — | Covered through other tests / not tested | |
 
 - **R-TEST-1 (judge)** The required tests exist and `flutter test` passes.
 - **R-TEST-2 (judge)** Test doubles are fakes that can return Left or Right ([fake_sample_repository.dart](reference/test/repository/fake_sample_repository.dart)), never the app's mock. A fake Controller `implements` the real one.
 - **R-TEST-3 (judge)** No golden tests.
 
-Copy the test setup from the reference app: [flutter_test_config.dart](reference/test/flutter_test_config.dart) clears the asset cache between tests, [helpers/](reference/test/helpers/) pump a localized widget or the whole app, BLoCs used by widget tests are built inside the test body, and iOS gestures run under `TargetPlatformVariant.only(TargetPlatform.iOS)`.
+Copy the test setup from the reference app: [flutter_test_config.dart](reference/test/flutter_test_config.dart) clears the asset cache between tests, [helpers/](reference/test/helpers/) pump a localized widget or the whole app, [app_test.dart](reference/test/app/app_test.dart) checks that the shell boots and every tab opens, BLoCs used by widget tests are built inside the test body, and iOS gestures run under `TargetPlatformVariant.only(TargetPlatform.iOS)`.
 
 ---
 

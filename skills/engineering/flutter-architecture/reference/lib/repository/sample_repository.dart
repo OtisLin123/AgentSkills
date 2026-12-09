@@ -1,11 +1,14 @@
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_example/repository/domain/model/sample_dto.dart';
+import 'package:flutter_example/repository/domain/model/sample_invite_dto.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/api_result.dart';
 import 'package:flutter_example/service/api_service.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
+import 'package:flutter_example/service/domain/enum/sample_invite_api_error.dart';
 import 'package:flutter_example/service/domain/usecase/sample_api_error_convert_usecase.dart';
+import 'package:flutter_example/service/domain/usecase/sample_invite_api_error_convert_usecase.dart';
 
 class SampleRepository implements ISampleRepository {
   @override
@@ -69,5 +72,57 @@ class SampleRepository implements ISampleRepository {
       );
     }
     return Either.right(SampleDto.fromJson(response.right?.data ?? {}));
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleInviteApiError>, List<SampleInviteDto>>>
+  fetchSampleInviteList({required String userId}) async {
+    Either<ApiFailure<SampleInviteApiError>, ApiResult> response =
+        await ApiService().post<SampleInviteApiError>(
+          method: '/api/sample/invite',
+          body: {'userId': userId},
+          converter: SampleInviteApiErrorConvertUsecase(),
+        );
+    if (response.isLeft) {
+      return Either.left(
+        response.left ??
+            ApiFailure.defaultFailure(
+              unknownError: SampleInviteApiError.unknown,
+            ),
+      );
+    }
+    final data = response.right?.data;
+    final list = data is List ? data : const [];
+    return Either.right([
+      for (final item in list)
+        if (item is Map<String, dynamic>) SampleInviteDto.fromJson(item),
+    ]);
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleInviteApiError>, void>> manageSampleInvite({
+    required String userId,
+    required String inviteId,
+    required String manageType,
+  }) async {
+    Either<ApiFailure<SampleInviteApiError>, ApiResult> response =
+        await ApiService().post<SampleInviteApiError>(
+          method: '/api/sample/invite/manage',
+          body: {
+            'userId': userId,
+            'inviteId': inviteId,
+            'manageType': manageType,
+          },
+          converter: SampleInviteApiErrorConvertUsecase(),
+        );
+    if (response.isLeft) {
+      return Either.left(
+        response.left ??
+            ApiFailure.defaultFailure(
+              unknownError: SampleInviteApiError.unknown,
+            ),
+      );
+    }
+    return Either.right(null);
   }
 }

@@ -3,6 +3,8 @@ import 'package:flutter_example/feature/sample/domain/entities/sample_entities.d
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 class SampleEditState {
+  /// How loading the item went. Saving never changes it: the View's Loading
+  /// dialog shows the save's progress and its error dialog shows a failure.
   final LoadStatus loadStatus;
 
   /// The item as last loaded or saved; `null` until the first load succeeds.

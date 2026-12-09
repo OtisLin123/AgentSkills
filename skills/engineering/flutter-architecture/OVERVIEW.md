@@ -32,6 +32,7 @@
 範例 app 示範了：
 
 - **sample**：列表、詳情、編輯存檔、寬窄版、網址跟著選取、重新整理、搜尋（輸入框被「清除」清空、最新的查詢優先）
+- **sample_invite**：分頁首頁、只有一個模組；收到的邀請可以接受（不確認）或拒絕（先確認）；寫入失敗不影響列表；登入的 `userId` 由 Router 從 `AppController` 拿來傳進去
 - **sample_counter**：只有同步事件，離開時回傳當下數值
 - **setting**：沒有東西要組裝的靜態頁
 
@@ -44,8 +45,8 @@
 | Skill | 什麼時候用 | 做出什麼 | 抄範例的哪裡 |
 |---|---|---|---|
 | [flutter-bootstrap](../flutter-bootstrap/SKILL.md) | 新 app，或專案缺 `lib/app`、`lib/service`、`lib/router`、`lib/page` | app 外殼：service、router（分頁、`AppNavigator`、`ResultHolder`）、i18n、共用彈窗、splash、測試工具。**只改套件名稱，不重新設計** | 整個 `reference/`，扣掉 sample |
-| [flutter-repository](../flutter-repository/SKILL.md) | 加一支 API 或資料來源 | DTO、`I…Repository`、mock、remote、這支 API 的錯誤 enum 和 converter，登記到 `AppDependencies` | `lib/repository/`、`sample_api_error*` |
-| [flutter-usecase](../flutter-usecase/SKILL.md) | 加一個業務操作 | UseCase（DTO → entity，錯誤原樣往上傳）、entity、enum、共用的 fake repository、Left/Right 測試 | `get_sample_usecase.dart` 和它的測試 |
+| [flutter-repository](../flutter-repository/SKILL.md) | 加一支 API 或資料來源 | DTO、`I…Repository`、mock、remote、這支 API 的錯誤 enum 和 converter，登記到 `AppDependencies`，再寫測試用的 fake | `lib/repository/`、`sample_api_error*` |
+| [flutter-usecase](../flutter-usecase/SKILL.md) | 加一個業務操作 | UseCase（DTO → entity，錯誤原樣往上傳）、entity、enum、Left/Right 測試 | `get_sample_usecase.dart` 和它的測試 |
 | [flutter-bloc](../flutter-bloc/SKILL.md) | 模組或 Page 需要 state | 事件（非同步的帶 `onDone` Completer）、單一 state class、handler、測試 | list / detail / edit / counter / page 的 `bloc/`，挑最像的 |
 | [flutter-module](../flutter-module/SKILL.md) | 加一塊能獨立操作的畫面（列表、詳情、表單） | View（只畫畫面、不導航）+ Controller（每個操作一個方法）+ View 測試。存檔走 Loading → await → 關閉 → 通知外面 | `sample_list/`、`sample_detail/`、`sample_edit/`、`sample_counter/` |
 | [flutter-page](../flutter-page/SKILL.md) | 加一個有路由的畫面 | Page（只做需要 context 的事）、Page Controller（協調模組）、factory 函式、路由、`AppNavigator` 方法、PageData / PageResultData、Page 測試 | `page/sample/`、`sample_edit_page.dart`、`sample_counter_page.dart`、`setting_page.dart` |

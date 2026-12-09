@@ -54,12 +54,13 @@ Copy these from the reference app, replacing the package name `flutter_example` 
 | `lib/main.dart`, `lib/configurations.dart`, `lib/helper/` | app title |
 | `lib/app/` | `AppDependencies` starts with no repositories; `/flutter-repository` adds them |
 | `lib/service/` | drop `sample_api_error.dart` and its converter; keep `ApiService`, `ApiFailure`, `ApiConfig` (base URLs as placeholders), the HTTP and generic error converters |
-| `lib/router/` | `GoRouterPage`: splash plus one entry per tab. `AppTabShell`'s `AppTab`: the app's tabs. `go_router_config.dart`: splash and one branch per tab. `AppNavigator`: `openXxx` for the first tab only. Keep `AppGoRouter` and `RouteExitListener` unchanged |
+| `lib/router/` | `GoRouterPage`: splash plus one entry per tab. `AppTabShell`'s `AppTab`: the app's tabs. `go_router_config.dart`: splash and one branch per tab. `AppNavigator`: `openXxx` for the first tab only. Keep `AppGoRouter` and `RouteExitListener` unchanged, except doc comments that name sample code |
 | `lib/widget/` | nothing: Loading, confirm and error dialogs are shared by every feature |
 | `lib/page/splash/` | navigates to the first tab |
 | `lib/page/setting/` | as the shape of each static tab Page: one `lib/page/<tab>/<tab>_page.dart` per tab, no factory |
 | `assets/i18n/en_US.json`, `zh_TW.json` | keep the shell keys (`splash`, `tab_<name>`, `server_error`, `retry`, `error_title`, `common_*` dialog buttons, and the `<tab>_title` of each tab Page); drop `sample_*` |
 | `test/flutter_test_config.dart`, `test/helpers/` | `boot_app.dart` takes the app's `AppDependencies` instead of a sample fake |
+| `test/app/app_test.dart` | the app's tabs: splash leads to the first tab, and each tab opens its Page |
 
 Do not rename, merge or "improve" what you copy: the singleton `AppGoRouter.instance`, `'key'.tr(context)`, `ApiFailure`, the dialog helpers, `ResultHolder` and `ActionResult` are the shapes the other skills write against. Config values stay placeholders; never commit live secrets (R-SEC-1).
 
