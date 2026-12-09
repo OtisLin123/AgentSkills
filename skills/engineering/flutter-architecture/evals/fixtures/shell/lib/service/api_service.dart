@@ -9,15 +9,6 @@ import 'package:news_app/service/domain/usecase/i_api_error_convert_usecase.dart
 class ApiService {
   static final Dio _dio = Dio(ApiConfig().options())
     ..interceptors.add(
-      InterceptorsWrapper(
-        onRequest: (options, handler) {
-          /// Need check with user what is X-Auth.
-          options.headers['X-Auth'] = 'need check with user';
-          return handler.next(options);
-        },
-      ),
-    )
-    ..interceptors.add(
       LogInterceptor(
         requestHeader: true,
         requestBody: !AppHelper().isPrd(),
