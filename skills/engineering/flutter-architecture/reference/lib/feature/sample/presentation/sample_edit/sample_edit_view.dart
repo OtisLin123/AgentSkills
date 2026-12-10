@@ -3,13 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_example/app/domain/core/load_status.dart';
 import 'package:flutter_example/app/locale/app_localizations.dart';
 import 'package:flutter_example/widget/app_error_dialog.dart';
+import 'package:flutter_example/widget/bottom_action_bar.dart';
 import 'package:flutter_example/widget/loading_dialog.dart';
 import 'bloc/sample_edit_bloc.dart';
 import 'bloc/sample_edit_state.dart';
 import 'sample_edit_controller.dart';
 import 'widget/sample_edit_title_field.dart';
 
-/// Edits one sample's title. Reports a successful save through [onSaved].
+/// Edits one sample's title, with Save in a [BottomActionBar]. Reports a
+/// successful save through [onSaved].
 class SampleEditView extends StatelessWidget {
   const SampleEditView({
     super.key,
@@ -44,21 +46,31 @@ class SampleEditView extends StatelessWidget {
           }
           return const Center(child: CircularProgressIndicator());
         }
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              SampleEditTitleField(
-                textController: controller.titleController,
-                label: 'sample_edit_field_label'.tr(context),
-                onChanged: controller.changeTitle,
+        return Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  SampleEditTitleField(
+                    textController: controller.titleController,
+                    label: 'sample_edit_field_label'.tr(context),
+                    onChanged: controller.changeTitle,
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () => _onSaveTap(context),
-                child: Text('sample_edit_save'.tr(context)),
+            ),
+            BottomActionBar(
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const Key('sample-edit-save'),
+                  onPressed: () => _onSaveTap(context),
+                  child: Text('sample_edit_save'.tr(context)),
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

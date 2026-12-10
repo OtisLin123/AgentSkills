@@ -183,6 +183,20 @@ void main() {
       reason: 'on the sheet, above the barrier',
     );
     expect(inSnackBar('Saved'), findsWidgets);
+    expect(
+      tester
+          .getRect(
+            find.descendant(
+              of: inSheet(find.byType(SnackBar)),
+              matching: find.byType(Material),
+            ),
+          )
+          .bottom,
+      lessThanOrEqualTo(
+        tester.getRect(inSheet(find.byKey(const Key('sample-edit-save')))).top,
+      ),
+      reason: 'above the bottom action bar, so Save can be pressed again',
+    );
     expect(find.byType(SampleEditSheet), findsOneWidget, reason: 'stays');
     expect(tester.widget<TextField>(titleField).controller?.text, 'Renamed');
     expect(repository.items.first.title, 'Renamed');

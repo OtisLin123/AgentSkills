@@ -94,6 +94,11 @@ class _SampleEditSheetState extends State<SampleEditSheet> {
   /// the View already shows the saved title.
   void _onSaved() {
     widget.onChanged();
-    AppNotice.show(context, message: 'sample_edit_saved'.tr(context));
+    // Sample Edit keeps Save in a BottomActionBar: float above it.
+    AppNotice.show(
+      context,
+      message: 'sample_edit_saved'.tr(context),
+      aboveBottomActionBar: true,
+    );
   }
 }

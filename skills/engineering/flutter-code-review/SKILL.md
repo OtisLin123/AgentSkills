@@ -33,7 +33,7 @@ Read the changed code against each applicable **(judge)** rule's wording and exa
 
 * module scope, using the one-sentence test (R-MOD-1)
 * coordination in the Page Controller, the Page widget doing only context work, lifecycle (R-PAGE-1, R-PAGE-2, R-PAGE-4, R-PAGE-5)
-* write flows: Loading → await → close → error dialog or output callback; the holder written first; success notices only through `AppNotice.show`, no `ScaffoldMessenger`/`SnackBar` elsewhere (R-FLOW-1, R-FLOW-2)
+* write flows: Loading → await → close → error dialog or output callback; the holder written first; success notices only through `AppNotice.show`, no `ScaffoldMessenger`/`SnackBar` elsewhere, and `aboveBottomActionBar: true` when the module has a `BottomActionBar` (R-FLOW-1, R-FLOW-2); buttons pinned to the bottom only in `BottomActionBar` (R-VIEW-7)
 * reading a Controller getter right after its intent (R-CTRL-7)
 * list and detail, selection in the URL, results on every way of leaving, nothing blocking back (R-RESP-3, R-NAV-3, R-NAV-5, R-NAV-6)
 * a bottom sheet is its own shell in `lib/sheet/`, not a routed Page; the module has no "in a sheet" check; `show` returns the result as its Future's value on every way of closing; the route builder binds its `create`; the Page opens it directly (R-SHEET-1 – R-SHEET-3); closing Loading closes dialogs only (`RawDialogRoute`)

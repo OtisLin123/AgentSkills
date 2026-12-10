@@ -55,7 +55,7 @@ Copy these from the reference app, replacing the package name `flutter_example` 
 | `lib/app/` | `AppDependencies` starts with no repositories; `/flutter-repository` adds them. `theme/color_style.dart` gets the app's palette (from the design or the team's existing app); keep `app_theme.dart`'s shape and adjust its widget styles to the design |
 | `lib/service/` | drop `sample_api_error.dart` and its converter; keep `ApiService`, `ApiFailure`, `ApiConfig` (base URLs as placeholders), the HTTP and generic error converters |
 | `lib/router/` | `GoRouterPage`: splash plus one entry per tab. `AppTabShell`'s `AppTab`: the app's tabs. `go_router_config.dart`: splash and one branch per tab. `AppNavigator`: `openXxx` for the first tab only. Keep `AppGoRouter` (its `popAllDialog` closes dialogs only, so Loading never closes a bottom sheet) and `RouteExitListener` unchanged, except doc comments that name sample code |
-| `lib/widget/` | nothing: Loading, confirm and error dialogs and the success notice (`AppNotice`) are shared by every feature |
+| `lib/widget/` | nothing: Loading, confirm and error dialogs, the success notice (`AppNotice`) and the bottom action bar (`BottomActionBar`) are shared by every feature |
 | `lib/page/splash/` | navigates to the first tab |
 | `lib/page/setting/` | as the shape of each static tab Page: one `lib/page/<tab>/<tab>_page.dart` per tab, no factory |
 | `assets/i18n/en_US.json`, `zh_TW.json` | keep the shell keys (`splash`, `tab_<name>`, `server_error`, `retry`, `error_title`, `common_*` dialog buttons, and the `<tab>_title` of each tab Page); drop `sample_*` |
