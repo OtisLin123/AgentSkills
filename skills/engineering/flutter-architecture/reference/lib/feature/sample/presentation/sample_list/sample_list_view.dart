@@ -8,7 +8,9 @@ import 'sample_list_controller.dart';
 
 /// Shows the sample list, with its loading, failure and empty states.
 /// Reports a tapped item through [onItemTap], and an item's edit button
-/// through [onEditTap].
+/// through [onEditTap]. The edit button exists only so the reference can show
+/// the Sample Edit sheet next to the Sample Edit Page (see SamplePage); a
+/// real list adds one only when the design has it.
 class SampleListView extends StatelessWidget {
   const SampleListView({
     super.key,

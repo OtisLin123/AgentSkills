@@ -24,8 +24,10 @@ import 'sample_page_controller.dart';
 /// through the constructor, in either layout. The logic lives in
 /// [SamplePageController]; this widget does only what needs a context.
 ///
-/// An item's edit button opens the Sample Edit sheet; when anything was saved
-/// there, the list and detail reload.
+/// Editing has two entry points here only so the reference can show one
+/// module (Sample Edit) in both shells: the detail's edit button pushes the
+/// full Sample Edit Page, a list row's edit button opens the Sample Edit
+/// sheet. A real app picks one shell per flow and has one entry point.
 class SamplePage extends StatefulWidget {
   const SamplePage({
     super.key,
@@ -97,6 +99,8 @@ class _SamplePageState extends State<SamplePage> {
     if (mounted) controller.onDetailClosed();
   }
 
+  /// Opens the full Sample Edit Page (one of the two demo entry points; see
+  /// the class comment).
   Future<void> _onEditTap(String id) async {
     final result = await AppNavigator.openSampleEdit(context, sampleId: id);
     if (!mounted) return;
@@ -104,8 +108,8 @@ class _SamplePageState extends State<SamplePage> {
     if (result.isSaved) controller.refresh();
   }
 
-  /// Opens the Sample Edit sheet. When anything was saved there, the modules
-  /// load again from the server, keeping what they show meanwhile: no
+  /// Opens the Sample Edit sheet (the other demo entry point; see the class
+  /// comment). When anything was saved there, the modules load again from the server, keeping what they show meanwhile: no
   /// Loading, no error dialog.
   Future<void> _onItemEditTap(String id) async {
     final result = await SampleEditSheet.show(
