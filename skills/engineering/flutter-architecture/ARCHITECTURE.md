@@ -245,7 +245,7 @@ Retired, do not use: FlutterSample's generic `PageResult<T>`; `BackResultGesture
 ### Errors
 
 - **R-ERR-1 (judge)** Error flow: the service converter turns the server code into an enum (`convertFromErrorCode`) → the UseCase passes `ApiFailure` through unchanged → the BLoC completes `onDone` with the enum, and keeps it in state when it stays on screen → the Controller turns it into a key (`converter.message`) → a widget shows it. Only a UseCase that calls two APIs merges their errors into one.
-- **R-ERR-2 (judge)** One error enum per domain (a group of endpoints of one service, e.g. everything under `/api/sample/`), not per endpoint, in `lib/service/domain/enum/`, with its converter in `lib/service/domain/usecase/` ([sample_api_error.dart](reference/lib/service/domain/enum/sample_api_error.dart)). A new endpoint in the same domain reuses it, adding values and keys as needed.
+- **R-ERR-2 (judge)** One error enum per service area (the endpoints of one service, e.g. everything under `/api/sample/`), not per endpoint, in `lib/service/domain/enum/`, with its converter in `lib/service/domain/usecase/` ([sample_api_error.dart](reference/lib/service/domain/enum/sample_api_error.dart)). A new endpoint in the same service area reuses it, adding values and keys as needed.
 - **R-EITHER-1 (script)** Branch with `isLeft` / `isRight`, never `.fold()`. No `!` on nullables in feature, domain, or page code.
 
 ### Composition
