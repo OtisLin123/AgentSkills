@@ -49,7 +49,7 @@
 | [flutter-usecase](../flutter-usecase/SKILL.md) | 加一個業務操作 | UseCase（DTO → entity，錯誤原樣往上傳）、entity、enum、Left/Right 測試 | `get_sample_usecase.dart` 和它的測試 |
 | [flutter-bloc](../flutter-bloc/SKILL.md) | 模組或 Page 需要 state | 事件（非同步的帶 `onDone` Completer）、單一 state class、handler、測試 | list / detail / edit / counter / page 的 `bloc/`，挑最像的 |
 | [flutter-module](../flutter-module/SKILL.md) | 加一塊能獨立操作的畫面（列表、詳情、表單） | View（只畫畫面、不導航）+ Controller（每個操作一個方法）+ View 測試。存檔走 Loading → await → 關閉 → 通知外面 | `sample_list/`、`sample_detail/`、`sample_edit/`、`sample_counter/` |
-| [flutter-page](../flutter-page/SKILL.md) | 加一個有路由的畫面 | Page（只做需要 context 的事）、Page Controller（協調模組）、factory 函式、路由、`AppNavigator` 方法、PageData / PageResultData、Page 測試 | `page/sample/`、`sample_edit_page.dart`、`sample_counter_page.dart`、`setting_page.dart` |
+| [flutter-page](../flutter-page/SKILL.md) | 加一個有路由的畫面，或一個 bottom sheet | Page（只做需要 context 的事）、Page Controller（協調模組）、factory 函式、路由、`AppNavigator` 方法、PageData / PageResultData、Page 測試；bottom sheet 是自己的殼（`lib/sheet/`），不是 Page | `page/sample/`、`sample_edit_page.dart`、`sample_counter_page.dart`、`setting_page.dart`、`sheet/sample_edit/` |
 | [flutter-code-review](../flutter-code-review/SKILL.md) | 合併前檢查 | 用規則編號列出問題：先跑腳本，再逐條對照範例判斷，最後跑 analyze 和 test | 規則手冊 + 範例 |
 
 ### 幾個貫穿全部的原則
@@ -57,6 +57,7 @@
 - **畫面上一直在的是 state；只發生一次的（彈窗、導航）在 await 之後做。** 不用 `BlocListener`。
 - **依賴一律從建構子傳。** 不用 `context.read`、不用自己的 InheritedWidget。
 - **協調放在 Page Controller。** Page widget 只做版面、導航、Loading、彈窗。
+- **子畫面回報有變更，Page 就從 server 重新載入受影響的模組。** 不在本地改那一列，不顯示 Loading 或錯誤彈窗；重新載入時舊資料留在畫面上。
 - **錯誤 enum 只在 converter 的 `message()` 轉成文字 key。** View 只顯示 `errorKey.tr(context)`。
 - **所有文字走 `'key'.tr(context)`**，`en_US.json` 和 `zh_TW.json` 都要有。
 

@@ -17,6 +17,7 @@ import 'package:flutter_example/page/splash/splash_page.dart';
 import 'package:flutter_example/router/app_go_router.dart';
 import 'package:flutter_example/router/app_tab_shell.dart';
 import 'package:flutter_example/router/go_router_page.dart';
+import 'package:flutter_example/sheet/sample_edit/sample_edit_sheet_factory.dart';
 import 'package:go_router/go_router.dart';
 
 class _RouteLogger extends NavigatorObserver {
@@ -56,7 +57,8 @@ class _RouteLogger extends NavigatorObserver {
 }
 
 /// Route builders only build the Page. They hand it a `create` function;
-/// the Page calls it once, so builder re-runs never rebuild Controllers.
+/// the Page calls it once, so builder re-runs never rebuild Controllers. A
+/// Page that opens a bottom sheet also gets the sheet's `create` function.
 GoRouter createGoRouter({
   required AppDependencies deps,
   String? initialLocation,
@@ -161,6 +163,8 @@ Page<void> _samplePage(AppDependencies deps, GoRouterState state) {
     key: const ValueKey('sample'),
     child: SamplePage(
       create: () => createSamplePageController(deps),
+      // For the Sample Edit sheet it opens: called once per opening.
+      createEditSheet: () => createSampleEditSheetController(deps),
       routeId: state.pathParameters['id'],
     ),
   );

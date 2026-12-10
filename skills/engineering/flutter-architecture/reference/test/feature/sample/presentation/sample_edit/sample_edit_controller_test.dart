@@ -61,4 +61,16 @@ void main() {
     expect(controller.titleController, isNull);
     expect(() => title?.addListener(() {}), throwsFlutterError);
   });
+
+  test('retry after a failed load fills the title buffer', () async {
+    repository.detailError = SampleApiError.notFound;
+    final controller = create();
+    addTearDown(controller.dispose);
+    await controller.load('1');
+
+    repository.detailError = null;
+    await controller.retry();
+
+    expect(controller.titleController?.text, 'First');
+  });
 }

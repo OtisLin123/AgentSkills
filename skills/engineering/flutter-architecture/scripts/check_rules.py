@@ -229,10 +229,13 @@ class Project:
 # role predicates
 def is_feature(r): return r.startswith("lib/feature/")
 def is_page_dir(r): return r.startswith("lib/page/")
+def is_sheet_dir(r): return r.startswith("lib/sheet/")
+def is_shell_dir(r): return is_page_dir(r) or is_sheet_dir(r)  # a Page or a bottom sheet
 def is_view(f): return f.name.endswith("_view.dart")
-def is_page_widget(f): return is_page_dir(f.rel) and f.name.endswith("_page.dart")
-def is_controller(f): return f.name.endswith("_controller.dart") and (is_feature(f.rel) or is_page_dir(f.rel))
-def is_bloc(f): return f.name.endswith("_bloc.dart") and (is_feature(f.rel) or is_page_dir(f.rel))
+def is_page_widget(f):
+    return (is_page_dir(f.rel) and f.name.endswith("_page.dart")) or (is_sheet_dir(f.rel) and f.name.endswith("_sheet.dart"))
+def is_controller(f): return f.name.endswith("_controller.dart") and (is_feature(f.rel) or is_shell_dir(f.rel))
+def is_bloc(f): return f.name.endswith("_bloc.dart") and (is_feature(f.rel) or is_shell_dir(f.rel))
 def is_repo_impl(rel):
     n = rel.rsplit("/", 1)[-1]
     return rel.startswith("lib/repository/") and "/" not in rel[len("lib/repository/"):] \
@@ -252,21 +255,30 @@ def dep_violation(src: str, tgt: str) -> str | None:
     def under(*prefixes):
         return tgt.startswith(prefixes)
 
-    if src.startswith("lib/page/"):
+    # A bottom sheet shell imports like a Page; only Pages and the router
+    # import sheets.
+    if src.startswith(("lib/page/", "lib/sheet/")):
+        kind = "page" if src.startswith("lib/page/") else "sheet"
         own = "/".join(src.split("/")[:3]) + "/"
         if tgt.startswith(own) or tgt in ROUTER_FOR_PAGES:
             return None
         if under("lib/page/"):
-            return "page imports another page"
+            return f"{kind} imports {'another ' if kind == 'page' else ''}page"
+        if under("lib/sheet/"):
+            if kind == "page":
+                return None
+            return "sheet imports another sheet"
         if under("lib/router/"):
-            return "page imports router internals (only app_navigator / route_exit_listener)"
+            return f"{kind} imports router internals (only app_navigator / route_exit_listener)"
         if under("lib/feature/", "lib/domain/", "lib/app/", "lib/widget/", "lib/service/domain/"):
             return None
-        return "page imports outside feature / domain / app / widget / service/domain"
+        return f"{kind} imports outside feature / domain / app / widget / service/domain"
+    if under("lib/sheet/") and not src.startswith("lib/router/"):
+        return "only pages and the router import lib/sheet/"
     if src.startswith("lib/router/"):
-        if under("lib/router/", "lib/page/", "lib/app/") or re.match(r"lib/feature/[^/]+/domain/model/", tgt):
+        if under("lib/router/", "lib/page/", "lib/sheet/", "lib/app/") or re.match(r"lib/feature/[^/]+/domain/model/", tgt):
             return None
-        return "router imports something other than pages, app, or feature domain/model"
+        return "router imports something other than pages, sheets, app, or feature domain/model"
     if src.startswith("lib/feature/"):
         fa = src.split("/")[2]
         if under("lib/feature/"):
@@ -313,7 +325,7 @@ def run_checks(p: Project) -> dict[str, Result]:
         for line, uri, tgt in p.imports(f):
             if not tgt.startswith("lib/"):
                 continue
-            if f.rel.startswith(("lib/page/", "lib/router/", "lib/feature/", "lib/widget/", "lib/domain/", "lib/repository/")):
+            if f.rel.startswith(("lib/page/", "lib/sheet/", "lib/router/", "lib/feature/", "lib/widget/", "lib/domain/", "lib/repository/")):
                 applies("R-DEP-1")
             why = dep_violation(f.rel, tgt)
             if why:
@@ -325,7 +337,7 @@ def run_checks(p: Project) -> dict[str, Result]:
 
     # ---- R-LAYER-1: only Controllers add events
     for f in p.lib:
-        if not (is_feature(f.rel) or is_page_dir(f.rel)):
+        if not (is_feature(f.rel) or is_shell_dir(f.rel)):
             continue
         applies("R-LAYER-1")
         if is_controller(f) or is_bloc(f):
@@ -349,7 +361,7 @@ def run_checks(p: Project) -> dict[str, Result]:
         r"|\b(GetIt|getIt)\b|\blocator\s*<|\bGet\s*\.\s*(find|put)\b"
     )
     for f in p.lib:
-        if not (is_feature(f.rel) or is_page_dir(f.rel)):
+        if not (is_feature(f.rel) or is_shell_dir(f.rel)):
             continue
         applies("R-PAGE-3")
         for ln, s in f.find(lookup):
@@ -357,7 +369,7 @@ def run_checks(p: Project) -> dict[str, Result]:
 
     # ---- R-LOCAL-1: local state only in leaf widgets
     for f in p.lib:
-        if not (is_feature(f.rel) or is_page_dir(f.rel) or f.rel.startswith("lib/widget/")):
+        if not (is_feature(f.rel) or is_shell_dir(f.rel) or f.rel.startswith("lib/widget/")):
             continue
         local = f.find(r"\bsetState\s*\(|\bValueNotifier\b")
         objects = f.find(r"\b(TextEditingController|FocusNode|AnimationController|ScrollController|TabController)\s*\(")
@@ -387,7 +399,7 @@ def run_checks(p: Project) -> dict[str, Result]:
     all_keys = set().union(*tables.values()) if tables else set()
 
     def ui_text_file(f):
-        return (is_feature(f.rel) and "/presentation/" in f.rel) or is_page_dir(f.rel) or f.rel.startswith("lib/widget/")
+        return (is_feature(f.rel) and "/presentation/" in f.rel) or is_shell_dir(f.rel) or f.rel.startswith("lib/widget/")
 
     used_keys: list[tuple[DartFile, int, str]] = []
     for f in p.lib:
@@ -438,7 +450,7 @@ def run_checks(p: Project) -> dict[str, Result]:
         applies("R-EITHER-1")
         for ln, s in f.find(r"\.\s*fold\s*\(\s*\("):
             fail("R-EITHER-1", f, ln, s)
-        if is_feature(f.rel) or is_page_dir(f.rel) or f.rel.startswith("lib/domain/"):
+        if is_feature(f.rel) or is_shell_dir(f.rel) or f.rel.startswith("lib/domain/"):
             for ln, s in f.find(r"[\w)\]]!(?=[.;,)\]\s?])(?!=)"):
                 fail("R-EITHER-1", f, ln, s)
 

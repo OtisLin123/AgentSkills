@@ -90,12 +90,14 @@ class AppGoRouter {
   }
 
   /// Dialogs open on the root navigator (`showDialog` default), so close
-  /// them there, also from inside a shell's child route.
+  /// them there, also from inside a shell's child route. Only dialogs: a
+  /// bottom sheet below them (`ModalBottomSheetRoute`, also a `PopupRoute`)
+  /// stays open.
   void popAllDialog(BuildContext context) {
     Navigator.of(
       context,
       rootNavigator: true,
-    ).popUntil((route) => route is! PopupRoute);
+    ).popUntil((route) => route is! RawDialogRoute);
   }
 
   void replace({

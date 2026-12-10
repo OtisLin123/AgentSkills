@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_example/app/domain/core/load_status.dart';
@@ -16,6 +18,7 @@ class SampleEditBloc extends Bloc<SampleEditEvent, SampleEditState> {
     SampleEditState? initialState,
   }) : super(initialState ?? SampleEditState()) {
     on<SampleEditFetchEvent>(_onSampleEditFetchEvent);
+    on<SampleEditReloadEvent>(_onSampleEditReloadEvent);
     on<SampleEditTitleChangeEvent>(_onSampleEditTitleChangeEvent);
     on<SampleEditSaveEvent>(_onSampleEditSaveEvent);
   }
@@ -24,17 +27,43 @@ class SampleEditBloc extends Bloc<SampleEditEvent, SampleEditState> {
     SampleEditFetchEvent event,
     Emitter<SampleEditState> emit,
   ) async {
-    emit(state.copyWith(loadStatus: LoadStatus.inProgress, error: () => null));
-    final result = await getSampleUsecase.call(event.id);
+    await _fetch(event.id, event.onDone, emit);
+  }
+
+  Future<void> _onSampleEditReloadEvent(
+    SampleEditReloadEvent event,
+    Emitter<SampleEditState> emit,
+  ) async {
+    final id = state.sampleId;
+    if (id == null) {
+      event.onDone.complete(Either.right(null));
+      return;
+    }
+    await _fetch(id, event.onDone, emit);
+  }
+
+  Future<void> _fetch(
+    String id,
+    Completer<Either<SampleApiError, void>> onDone,
+    Emitter<SampleEditState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        loadStatus: LoadStatus.inProgress,
+        sampleId: () => id,
+        error: () => null,
+      ),
+    );
+    final result = await getSampleUsecase.call(id);
     if (result.isLeft) {
       final error = result.left?.error ?? SampleApiError.unknown;
-      event.onDone.complete(Either.left(error));
+      onDone.complete(Either.left(error));
       emit(state.copyWith(loadStatus: LoadStatus.failed, error: () => error));
       return;
     }
 
     final item = result.right;
-    event.onDone.complete(Either.right(null));
+    onDone.complete(Either.right(null));
     emit(
       state.copyWith(
         loadStatus: LoadStatus.succeed,

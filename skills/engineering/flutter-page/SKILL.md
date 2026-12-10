@@ -1,6 +1,6 @@
 ---
 name: flutter-page
-description: Create a routed Flutter Page that composes modules and coordinates them through its Page Controller — factory function, lifecycle, wide/narrow list and detail, selection in the URL, PageData/PageResultData with a ResultHolder, its AppNavigator methods, and Page tests — by copying the flutter-architecture reference app. Use when adding a screen or route, combining list and detail (master-detail) for wide and narrow layouts, opening a page that returns a result, or wiring modules together. Build the modules first with /flutter-module. Requires an app shell (/flutter-bootstrap if missing).
+description: Create a routed Flutter Page that composes modules and coordinates them through its Page Controller — factory function, lifecycle, wide/narrow list and detail, selection in the URL, PageData/PageResultData with a ResultHolder, its AppNavigator methods, and Page tests — by copying the flutter-architecture reference app; also a bottom-sheet shell that hosts a module and the Page that opens it. Use when adding a screen or route, combining list and detail (master-detail) for wide and narrow layouts, opening a page that returns a result, showing a module in a bottom sheet, or wiring modules together. Build the modules first with /flutter-module. Requires an app shell (/flutter-bootstrap if missing).
 ---
 
 # Create Flutter Page
@@ -20,6 +20,7 @@ Run `/flutter-architecture` first (sections 9 and 10). Build each module with `/
 | Returns its current value on any back | [sample_counter_page.dart](../flutter-architecture/reference/lib/page/sample_counter/sample_counter_page.dart) |
 | A tab root with one module, no PageData, no result | [page/sample_invite/](../flutter-architecture/reference/lib/page/sample_invite/) |
 | Constructs nothing | [setting_page.dart](../flutter-architecture/reference/lib/page/setting/setting_page.dart) |
+| Not a Page: a module in a bottom sheet | see [Bottom-sheet shell](#bottom-sheet-shell) |
 
 Decide where it goes: drill-down inside a tab stays on the Page's own Navigator and keeps the TabBar; an independent flow (editor, login, checkout) goes on the root Navigator with its own top-level path (R-NAV-4).
 
@@ -46,6 +47,7 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 
 * A `StatefulWidget` taking `create` (and PageData or a route id). `late final controller = widget.create();`, `init()` in `initState`, `dispose()` in `dispose`, no `setState` (R-PAGE-4, R-PAGE-5).
 * `build` passes the module Controllers and output callbacks to the Views. Each callback calls one Page Controller method, plus any navigation or dialog.
+* When a Page it opened returns saved, or a sheet returns changed, the Page reloads the affected modules from the server (`controller.refresh()`), with no Loading, no error dialog and no local patch; the modules keep their data on screen meanwhile (`_onEditTap` in [sample_page.dart](../flutter-architecture/reference/lib/page/sample/sample_page.dart), R-FLOW-3, R-VIEW-6).
 * A write the Page starts (a refresh in its AppBar) follows `_onRefreshTap` in [sample_page.dart](../flutter-architecture/reference/lib/page/sample/sample_page.dart): Loading → await → close → one error dialog (R-FLOW-2).
 * Returning a result: on an action, write the holder first in the output callback, then decide what follows and leave through `AppNavigator.closeXxx` (R-FLOW-1, R-NAV-5). A current value is written in `PopScope(onPopInvokedWithResult:)` with `canPop` left `true`. Nothing blocks back (R-NAV-6).
 * Modules side by side (wide) vs stacked (narrow): the Page picks `Row` or `Column` from `AppLayout.isWide`; the Controllers stay the same (R-RESP-2).
@@ -66,5 +68,20 @@ A selected id in a list-and-detail Page is a route parameter, not PageData (R-NA
 Copy the matching file in [test/page/](../flutter-architecture/reference/test/page/). Boot the real app with `bootApp` on the repository fake, and cover: wide vs narrow (which Views appear); each coordination (tap a list item → detail shows it, URL changes); every way of leaving (AppBar back, Android back, iOS swipe under `TargetPlatformVariant.only(TargetPlatform.iOS)`), asserting the exact result from the `AppNavigator.openXxx` Future (R-TEST-1).
 
 **Done when:** `flutter test` passes for this file.
+
+## Bottom-sheet shell
+
+A bottom sheet is its own shell, never a Page: no route, no PageData, no `AppNavigator` method, no AppBar or page buttons (R-SHEET-1). It hosts the same module a Page would host, unchanged: the module never knows which shell it is in. A deep link to a sheet is not supported; when one is needed, a full-screen Page hosts the same module. Copy [sheet/sample_edit/](../flutter-architecture/reference/lib/sheet/sample_edit/), which hosts the module [sample_edit_page.dart](../flutter-architecture/reference/lib/page/sample_edit/sample_edit_page.dart) also hosts.
+
+* **Files:** `lib/sheet/<s>/<s>_sheet.dart` and `<s>_sheet_factory.dart`, next to `lib/page/`. Only Pages and the router import `lib/sheet/` (R-DEP-1). The result type (`changed()` / `unchanged()`, `isChanged`) goes in the feature's `domain/model/`, like [sample_edit_sheet_result.dart](../flutter-architecture/reference/lib/feature/sample/domain/model/sample_edit_sheet_result.dart).
+* **Factory:** `createXxxSheetController(AppDependencies deps, …)` builds the module's Controller, once per opening (R-COMP-2).
+* **`show`:** `static Future<XxxSheetResult> show(context, {required String id, required XxxController Function() create})` on `showModalBottomSheet` with `useRootNavigator`, `showDragHandle`, `useSafeArea`, `isScrollControlled`. It keeps a local that starts `unchanged`, each successful write sets it to `changed`, and it returns that local once the sheet is gone, so every way of closing returns the same thing. No `ResultHolder`, no `PopScope` (R-SHEET-2).
+* **Inside:** a `StatefulWidget` for lifecycle only: `create()` once, `init()` then `load(id)` in `initState`, `dispose()` in `dispose`. It handles the module's outputs; success feedback (`AppNotice.show`) goes on the sheet's own transparent `Scaffold`, so it shows above the barrier, and the sheet stays.
+* **Who builds it:** the opening Page's route builder binds `createXxxSheet: () => createXxxSheetController(deps)` next to the Page's own `create` and hands it to the Page (R-COMP-3, R-SHEET-3).
+* **Who opens it:** the Page calls `XxxSheet.show(context, id: id, create: widget.createXxxSheet)` directly, the way it shows a dialog, and reloads on `isChanged` (`_onItemEditTap` in [sample_page.dart](../flutter-architecture/reference/lib/page/sample/sample_page.dart), R-FLOW-3).
+* **Loading inside the sheet:** `closeLoadingDialog` closes dialog routes only (`RawDialogRoute` in `popAllDialog`). If the app's `app_go_router.dart` still pops `PopupRoute`s, fix it as in the reference: otherwise closing Loading closes the sheet too.
+* **Tests:** copy [sample_edit_sheet_test.dart](../flutter-architecture/reference/test/sheet/sample_edit/sample_edit_sheet_test.dart): opening from the Page (the item loads, on the root Navigator); each write's feedback; the exact result on drag down, tap outside and back, and the Page's reload after `changed`; nothing changed and no reload when nothing was written; Loading blocks back and closing it leaves the sheet open; a failed write keeps the sheet; load failure with Retry (R-TEST-1).
+
+**Done when:** the Page opens the sheet, every way of closing returns the exact result, and the sheet tests pass.
 
 Next: `/flutter-code-review` checks the whole change against the rulebook.

@@ -47,10 +47,15 @@ void main() {
     WidgetTester tester,
     FakeSampleListController controller, {
     ValueChanged<String>? onItemTap,
+    ValueChanged<String>? onEditTap,
   }) async {
     await tester.pumpWidget(
       localizedApp(
-        SampleListView(controller: controller, onItemTap: onItemTap ?? (_) {}),
+        SampleListView(
+          controller: controller,
+          onItemTap: onItemTap ?? (_) {},
+          onEditTap: onEditTap ?? (_) {},
+        ),
       ),
     );
     await tester.pump();
@@ -109,5 +114,56 @@ void main() {
 
     await tester.tap(find.text('Seven'));
     expect(tapped, '7');
+  });
+
+  testWidgets('an item\'s edit button reports its id, not a tap', (
+    tester,
+  ) async {
+    String? tapped;
+    String? edited;
+    await pumpView(
+      tester,
+      FakeSampleListController(
+        SampleListState(
+          loadStatus: LoadStatus.succeed,
+          items: [
+            SampleEntities(
+              id: '7',
+              title: 'Seven',
+              someType: SomeTypeEnum.type1,
+            ),
+          ],
+        ),
+      ),
+      onItemTap: (id) => tapped = id,
+      onEditTap: (id) => edited = id,
+    );
+
+    await tester.tap(find.byKey(const Key('sample-item-edit-7')));
+    expect(edited, '7');
+    expect(tapped, isNull);
+  });
+
+  testWidgets('a reload keeps the items on screen, with no spinner', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      FakeSampleListController(
+        SampleListState(
+          loadStatus: LoadStatus.inProgress,
+          items: [
+            SampleEntities(
+              id: '7',
+              title: 'Seven',
+              someType: SomeTypeEnum.type1,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(find.text('Seven'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 }

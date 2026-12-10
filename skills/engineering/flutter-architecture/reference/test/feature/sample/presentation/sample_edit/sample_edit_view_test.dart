@@ -19,8 +19,12 @@ void main() {
 
   // Built inside the test body: a BLoC made in setUp lives outside the
   // test's fake-async zone, and its events never run during pump().
-  Future<void> pumpLoaded(WidgetTester tester, VoidCallback onSaved) async {
-    repository = FakeSampleRepository();
+  Future<void> pumpLoaded(
+    WidgetTester tester,
+    VoidCallback onSaved, {
+    SampleApiError? detailError,
+  }) async {
+    repository = FakeSampleRepository()..detailError = detailError;
     controller = SampleEditController(
       bloc: SampleEditBloc(
         getSampleUsecase: GetSampleUsecase(sampleRepository: repository),
@@ -96,5 +100,19 @@ void main() {
     expect(find.text('Error'), findsOneWidget);
     expect(find.text('This sample no longer exists'), findsOneWidget);
     expect(savedCalls, 0);
+  });
+
+  testWidgets('a failed load shows the reason and Retry; Retry loads it', (
+    tester,
+  ) async {
+    await pumpLoaded(tester, () {}, detailError: SampleApiError.notFound);
+    expect(find.text('This sample no longer exists'), findsOneWidget);
+
+    repository.detailError = null;
+    await tester.tap(find.byKey(const Key('sample-edit-retry')));
+    await tester.pumpAndSettle();
+
+    final title = find.byKey(const Key('sample-edit-title'));
+    expect(tester.widget<TextField>(title).controller?.text, 'First');
   });
 }

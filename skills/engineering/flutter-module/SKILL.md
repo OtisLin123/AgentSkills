@@ -5,7 +5,7 @@ description: Create a Flutter module — a StatelessWidget View plus its Control
 
 # Create Flutter Module
 
-A **module** is one View + one Controller + one BLoC (R-LAY-2). It does one job and does not know where it is placed. The Page calls its Controller's input methods; the View reports out through callbacks.
+A **module** is one View + one Controller + one BLoC (R-LAY-2). It does one job and does not know where it is placed: the same module runs in a Page or a bottom sheet, with no "in a sheet" input or check (R-SHEET-1). Its shell (the Page or the sheet) calls its Controller's input methods; the View reports out through callbacks.
 
 Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flutter-bloc`. Copy the closest reference module:
 
@@ -14,7 +14,7 @@ Run `/flutter-architecture` first (sections 6 and 7). The BLoC comes from `/flut
 | Loads and shows data, retry on error | [sample_list/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/) |
 | Loads by an id the Page gives it | [sample_detail/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_detail/) |
 | A list whose items have write actions (accept with Loading; decline through a confirm dialog that awaits the write) | [sample_invite_list/](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/) |
-| A form that saves | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
+| A form that loads by id and saves (hosted by a Page and by a sheet) | [sample_edit/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/) |
 | A search box that drives several modules, its text cleared from outside | [sample_search/](../flutter-architecture/reference/lib/feature/sample/presentation/sample_search/) |
 | Only sync events | [sample_counter/](../flutter-architecture/reference/lib/feature/sample_counter/presentation/sample_counter/) |
 
@@ -36,13 +36,13 @@ A plain class taking its BLoC (and the error converter, when it reports errors) 
 * **Fire-and-forget** (`init()` loading, retry, `load(id)`): add the event with a Completer and don't await it; the outcome shows through state. If retrying needs input the Page owns (a filtered list's query), make retry an output callback (`onRetry`) instead; the Page Controller repeats the query (R-CTRL-3). A `reload()` the Page may await returns `Future<ActionResult>` like [sample_list_controller.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_list/sample_list_controller.dart).
 * **Sync** (`setSelected`, a toggle): `void`, one `bloc.add`.
 
-A module that needs an id loads nothing in `init()` (R-CTRL-6). Fixed context such as the signed-in `userId` comes through the Controller's constructor and goes into each event; that module may load in `init()`. An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).
+A module that needs an id loads nothing in `init()`: its shell calls `load(id)`, the BLoC keeps the id so Retry repeats it, and writes take no id but act on the loaded item (R-CTRL-6). Fixed context such as the signed-in `userId` comes through the Controller's constructor and goes into each event; that module may load in `init()`. An error kept in state is shown through `errorKey(state.error)` (R-CTRL-5). Don't read a getter back right after an intent in the same method (R-CTRL-7).
 
 **Done when:** every intent the View and the Page need exists, and nothing outside the Controller calls `bloc.add` (R-LAYER-1).
 
 ### 3. View (`<module>_view.dart`)
 
-A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds only through `BlocBuilder(bloc: controller.bloc, …)`, never navigates, never calls `init()` / `dispose()` (R-VIEW-1, R-VIEW-3). No `BlocListener` / `BlocConsumer` (R-VIEW-2). Render each `LoadStatus` and the empty state.
+A `StatelessWidget` taking the Controller and the output callbacks; it rebuilds only through `BlocBuilder(bloc: controller.bloc, …)`, never navigates, never calls `init()` / `dispose()` (R-VIEW-1, R-VIEW-3). No `BlocListener` / `BlocConsumer` (R-VIEW-2). Render each `LoadStatus` and the empty state. Show the spinner only while nothing has loaded yet, so a reload the Page starts keeps the data on screen (R-VIEW-6).
 
 For a write the View owns, copy `_onSaveTap` in [sample_edit_view.dart](../flutter-architecture/reference/lib/feature/sample/presentation/sample_edit/sample_edit_view.dart): `showLoadingDialog` → await the Controller → `closeLoadingDialog` → `AppErrorDialog` on failure, or the output callback on success (R-FLOW-1). The Loading dialog is what stops the user leaving mid-save; add no `PopScope` (R-NAV-6). An action that needs confirming shows its confirm dialog in the View; cancelling does nothing. If the design closes the confirm dialog before the write, use `AppConfirmDialog` and then the Loading flow; if it keeps the dialog open with a spinner, use `AppAwaitConfirmDialog` and handle the returned `ActionResult` (`_onDeclineTap` in [sample_invite_list_view.dart](../flutter-architecture/reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart)). Show failures the way the app shows them everywhere (R-FLOW-1).
 

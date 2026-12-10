@@ -11,7 +11,7 @@ A gate on the changed files: every applicable rule in the rulebook either holds 
 
 ### 1. Scope
 
-Get the diff (base commit, branch, or PR the user names, otherwise the working tree against `main`). List the changed Dart files and classify each by role from its path, using the "Where to look" table (ARCHITECTURE.md section 1): View, Controller, leaf widget, BLoC/event/state, UseCase/entity, repository, Page, Page Controller, page factory, PageData/PageResultData, router/AppNavigator, `app_dependencies`, test. Open the reference file for each role: judge rules are checked against it.
+Get the diff (base commit, branch, or PR the user names, otherwise the working tree against `main`). List the changed Dart files and classify each by role from its path, using the "Where to look" table (ARCHITECTURE.md section 1): View, Controller, leaf widget, BLoC/event/state, UseCase/entity, repository, Page, Page Controller, page factory, Sheet, sheet factory, PageData/PageResultData/sheet result, router/AppNavigator, `app_dependencies`, test. Open the reference file for each role: judge rules are checked against it.
 
 **Done when:** every changed file has a role.
 
@@ -33,9 +33,11 @@ Read the changed code against each applicable **(judge)** rule's wording and exa
 
 * module scope, using the one-sentence test (R-MOD-1)
 * coordination in the Page Controller, the Page widget doing only context work, lifecycle (R-PAGE-1, R-PAGE-2, R-PAGE-4, R-PAGE-5)
-* write flows: Loading → await → close → error dialog or output callback; the holder written first (R-FLOW-1, R-FLOW-2)
+* write flows: Loading → await → close → error dialog or output callback; the holder written first; success notices only through `AppNotice.show`, no `ScaffoldMessenger`/`SnackBar` elsewhere (R-FLOW-1, R-FLOW-2)
 * reading a Controller getter right after its intent (R-CTRL-7)
 * list and detail, selection in the URL, results on every way of leaving, nothing blocking back (R-RESP-3, R-NAV-3, R-NAV-5, R-NAV-6)
+* a bottom sheet is its own shell in `lib/sheet/`, not a routed Page; the module has no "in a sheet" check; `show` returns the result as its Future's value on every way of closing; the route builder binds its `create`; the Page opens it directly (R-SHEET-1 – R-SHEET-3); closing Loading closes dialogs only (`RawDialogRoute`)
+* after a child Page or sheet reports a change, the Page reloads the affected modules from the server, with no local patch and no Loading or error dialog; a reload keeps the data on screen (R-FLOW-3, R-VIEW-6)
 * what stays on screen vs what happens once (R-BLOC-4)
 * error enums become keys only through the converter (R-I18N-3, R-ERR-1)
 * colours come from the theme or `ColorStyle`, never a `Color` literal in a widget (R-THEME-1)

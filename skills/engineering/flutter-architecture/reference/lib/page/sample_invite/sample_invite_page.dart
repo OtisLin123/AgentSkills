@@ -3,6 +3,7 @@ import 'package:flutter_example/app/locale/app_localizations.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_controller.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart';
 import 'package:flutter_example/router/app_navigator.dart';
+import 'package:flutter_example/widget/app_notice.dart';
 
 /// `/sample-invite`, a tab root: one module, no PageData, no result. It uses
 /// the module's Controller directly, since there is nothing to coordinate.
@@ -37,15 +38,17 @@ class _SampleInvitePageState extends State<SampleInvitePage> {
 
   /// This Page reports a done write with a SnackBar and stays.
   void _onAccepted(String title) {
-    _showSnackBar('sample_invite_accepted'.tr(context).re([title]));
+    AppNotice.show(
+      context,
+      message: 'sample_invite_accepted'.tr(context).re([title]),
+    );
   }
 
   void _onDeclined(String title) {
-    _showSnackBar('sample_invite_declined'.tr(context).re([title]));
-  }
-
-  void _showSnackBar(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    AppNotice.show(
+      context,
+      message: 'sample_invite_declined'.tr(context).re([title]),
+    );
   }
 
   @override

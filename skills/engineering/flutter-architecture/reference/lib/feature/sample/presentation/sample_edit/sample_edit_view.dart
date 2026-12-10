@@ -29,7 +29,17 @@ class SampleEditView extends StatelessWidget {
         if (item == null) {
           if (state.loadStatus == LoadStatus.failed) {
             return Center(
-              child: Text(controller.errorKey(state.error).tr(context)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(controller.errorKey(state.error).tr(context)),
+                  TextButton(
+                    key: const Key('sample-edit-retry'),
+                    onPressed: controller.retry,
+                    child: Text('retry'.tr(context)),
+                  ),
+                ],
+              ),
             );
           }
           return const Center(child: CircularProgressIndicator());

@@ -70,4 +70,27 @@ void main() {
     expect(bloc.state.error, isNull);
     expect(bloc.state.item?.title, 'First');
   });
+
+  test('fetch keeps the id asked for', () {
+    expect(bloc.state.sampleId, '1');
+  });
+
+  test('reload after a failed fetch loads the same id again', () async {
+    repository.detailError = SampleApiError.notFound;
+    final failed = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditFetchEvent(id: '2', onDone: failed));
+    expect((await failed.future).isLeft, isTrue);
+    await pumpEventQueue();
+    expect(bloc.state.loadStatus, LoadStatus.failed);
+
+    repository.detailError = null;
+    final reloaded = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditReloadEvent(onDone: reloaded));
+
+    expect((await reloaded.future).isRight, isTrue);
+    await pumpEventQueue();
+    expect(bloc.state.loadStatus, LoadStatus.succeed);
+    expect(bloc.state.item?.title, 'Second');
+    expect(bloc.state.error, isNull);
+  });
 }

@@ -12,6 +12,13 @@ class SampleEditFetchEvent extends SampleEditEvent {
   SampleEditFetchEvent({required this.id, required this.onDone});
 }
 
+/// Fetch the asked-for item again (Retry). The BLoC knows which one.
+class SampleEditReloadEvent extends SampleEditEvent {
+  final Completer<Either<SampleApiError, void>> onDone;
+
+  SampleEditReloadEvent({required this.onDone});
+}
+
 /// The title field changed.
 class SampleEditTitleChangeEvent extends SampleEditEvent {
   final String title;

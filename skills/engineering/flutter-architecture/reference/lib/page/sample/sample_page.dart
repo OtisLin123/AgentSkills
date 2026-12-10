@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_example/app/layout/app_layout.dart';
 import 'package:flutter_example/app/locale/app_localizations.dart';
+import 'package:flutter_example/feature/sample/presentation/sample_edit/sample_edit_controller.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_detail/sample_detail_view.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_list/sample_list_view.dart';
 import 'package:flutter_example/feature/sample/presentation/sample_search/sample_search_view.dart';
 import 'package:flutter_example/router/app_navigator.dart';
 import 'package:flutter_example/router/route_exit_listener.dart';
+import 'package:flutter_example/sheet/sample_edit/sample_edit_sheet.dart';
 import 'package:flutter_example/widget/app_error_dialog.dart';
+import 'package:flutter_example/widget/app_notice.dart';
 import 'package:flutter_example/widget/loading_dialog.dart';
 import 'bloc/sample_page_bloc.dart';
 import 'bloc/sample_page_state.dart';
@@ -20,11 +23,23 @@ import 'sample_page_controller.dart';
 /// The Page builds every module View itself and hands them their Controllers
 /// through the constructor, in either layout. The logic lives in
 /// [SamplePageController]; this widget does only what needs a context.
+///
+/// An item's edit button opens the Sample Edit sheet; when anything was saved
+/// there, the list and detail reload.
 class SamplePage extends StatefulWidget {
-  const SamplePage({super.key, required this.create, required this.routeId});
+  const SamplePage({
+    super.key,
+    required this.create,
+    required this.createEditSheet,
+    required this.routeId,
+  });
 
   /// Called once, in `initState`.
   final SamplePageController Function() create;
+
+  /// Builds the Sample Edit sheet's Controller, once per opening. Bound by
+  /// the route builder like [create]; handed to `SampleEditSheet.show`.
+  final SampleEditController Function() createEditSheet;
 
   /// The id in the URL. The Page owns the selection and keeps the URL in step
   /// with it; a change that did not come from the Page (a deep link) is
@@ -89,6 +104,20 @@ class _SamplePageState extends State<SamplePage> {
     if (result.isSaved) controller.refresh();
   }
 
+  /// Opens the Sample Edit sheet. When anything was saved there, the modules
+  /// load again from the server, keeping what they show meanwhile: no
+  /// Loading, no error dialog.
+  Future<void> _onItemEditTap(String id) async {
+    final result = await SampleEditSheet.show(
+      context,
+      id: id,
+      create: widget.createEditSheet,
+    );
+    if (!mounted) return;
+    // Each module shows its reload through state; nothing to decide here.
+    if (result.isChanged) controller.refresh();
+  }
+
   Future<void> _onRefreshTap() async {
     showLoadingDialog(context);
     final result = await controller.refresh();
@@ -102,12 +131,9 @@ class _SamplePageState extends State<SamplePage> {
   Future<void> _onCounterTap() async {
     final result = await AppNavigator.openSampleCounter(context);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'sample_counter_result'.tr(context).re(['${result.value}']),
-        ),
-      ),
+    AppNotice.show(
+      context,
+      message: 'sample_counter_result'.tr(context).re(['${result.value}']),
     );
   }
 
@@ -184,6 +210,7 @@ class _SamplePageState extends State<SamplePage> {
         child: SampleListView(
           controller: controller.list,
           onItemTap: _onItemTap,
+          onEditTap: _onItemEditTap,
         ),
       ),
     ],

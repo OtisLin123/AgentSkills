@@ -37,7 +37,20 @@ class SampleEditController {
   Future<void> load(String id) async {
     final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(SampleEditFetchEvent(id: id, onDone: completer));
+    await _fillTitleWhenLoaded(completer);
+  }
 
+  /// The retry button: loads the item asked for again, then fills the title
+  /// field like [load].
+  Future<void> retry() async {
+    final completer = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleEditReloadEvent(onDone: completer));
+    await _fillTitleWhenLoaded(completer);
+  }
+
+  Future<void> _fillTitleWhenLoaded(
+    Completer<Either<SampleApiError, void>> completer,
+  ) async {
     final result = await completer.future;
     if (result.isLeft) return;
     // The handler emits in the same step it completes onDone (R-CTRL-7).

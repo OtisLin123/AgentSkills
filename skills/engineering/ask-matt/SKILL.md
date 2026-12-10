@@ -65,7 +65,7 @@ Two model-invoked references that run *beneath* the other skills — each the si
 
 ## Flutter
 
-One rulebook: **`/flutter-architecture`** (`ARCHITECTURE.md`, numbered rules). Every Flutter skill follows it; review and eval grading cite its rule IDs. Shared language: **feature** (a domain concept), **module** (View + Controller + BLoC, knows nothing of where it is placed), **Page** (route entry that composes and **coordinates** modules), **page factory**, **Completer contract**, **plain state**, **AppNavigator**.
+One rulebook: **`/flutter-architecture`** (`ARCHITECTURE.md`, numbered rules). Every Flutter skill follows it; review and eval grading cite its rule IDs. Shared language: **feature** (a domain concept), **module** (View + Controller + BLoC, knows nothing of where it is placed), **Page** (route entry that composes and **coordinates** modules), **sheet** (bottom-sheet shell that hosts a module, never a Page), **page factory**, **Completer contract**, **plain state**, **AppNavigator**.
 
 ### Greenfield / no shell
 
@@ -82,7 +82,7 @@ Bottom-up, or start at the missing layer:
 2. **`/flutter-usecase`** — one operation; DTO → entity; **Either branches**; Left/Right tests.
 3. **`/flutter-bloc`** — **Completer contract** + **plain state**, for a module or a Page holding shared state.
 4. **`/flutter-module`** — View + Controller: intents in through the Controller, outputs out through callbacks; never navigates.
-5. **`/flutter-page`** — compose and **coordinate** modules: factory, lifecycle, wide/narrow, master-detail drill-down, `AppNavigator` destination, results that survive system back.
+5. **`/flutter-page`** — compose and **coordinate** modules: factory, lifecycle, wide/narrow, master-detail drill-down, `AppNavigator` destination, results that survive system back; a **bottom-sheet shell** (`lib/sheet/`) that hosts a module, opened by the Page, which reloads when the sheet reports a change.
 6. **`/flutter-code-review`** — review the diff against the rulebook's rule IDs (prefer over `/code-review` for Flutter).
 
 ## Standalone

@@ -36,7 +36,7 @@ One class with `copyWith` and `final` fields; a clearable nullable field takes `
 
 ### 3. BLoC
 
-The constructor takes UseCases only, plus an optional initial state so View tests can seed it. Async handler order for a load: emit `inProgress` → call the UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` (R-BLOC-3). A write (a save, accepting one item) leaves `loadStatus` alone: complete `onDone`, and on success emit the changed data; on failure emit nothing. What stays on screen goes in state; dialogs, snackbars and navigation are left to whoever awaits `onDone` (R-BLOC-4).
+The constructor takes UseCases only, plus an optional initial state so View tests can seed it. Async handler order for a load: emit `inProgress` → call the UseCase → `isLeft` / `isRight` → complete `onDone` → emit `succeed` / `failed` (R-BLOC-3). A reload keeps the data it has: `inProgress` does not clear it, so the View keeps showing it (R-VIEW-6). A write (a save, accepting one item) leaves `loadStatus` alone: complete `onDone`, and on success emit the changed data; on failure emit nothing. What stays on screen goes in state; dialogs, snackbars and navigation are left to whoever awaits `onDone` (R-BLOC-4).
 
 **Done when:** success and failure both update state and complete `onDone`.
 

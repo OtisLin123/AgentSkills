@@ -7,16 +7,19 @@ import 'bloc/sample_list_state.dart';
 import 'sample_list_controller.dart';
 
 /// Shows the sample list, with its loading, failure and empty states.
-/// Reports a tapped item through [onItemTap].
+/// Reports a tapped item through [onItemTap], and an item's edit button
+/// through [onEditTap].
 class SampleListView extends StatelessWidget {
   const SampleListView({
     super.key,
     required this.controller,
     required this.onItemTap,
+    required this.onEditTap,
   });
 
   final SampleListController controller;
   final ValueChanged<String> onItemTap;
+  final ValueChanged<String> onEditTap;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +43,8 @@ class SampleListView extends StatelessWidget {
         if (state.isEmpty) {
           return Center(child: Text('sample_list_empty'.tr(context)));
         }
+        // A spinner only while nothing has loaded yet: a reload keeps what
+        // is on screen.
         if (state.items.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }
@@ -52,6 +57,12 @@ class SampleListView extends StatelessWidget {
               title: Text(item.title),
               selected: item.id == state.selectedId,
               onTap: () => onItemTap(item.id),
+              trailing: IconButton(
+                key: Key('sample-item-edit-${item.id}'),
+                tooltip: 'sample_list_edit'.tr(context),
+                icon: const Icon(Icons.edit_outlined),
+                onPressed: () => onEditTap(item.id),
+              ),
             );
           },
         );
