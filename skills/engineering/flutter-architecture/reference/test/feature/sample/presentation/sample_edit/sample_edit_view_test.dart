@@ -115,4 +115,42 @@ void main() {
     final title = find.byKey(const Key('sample-edit-title'));
     expect(tester.widget<TextField>(title).controller?.text, 'First');
   });
+
+  group('scrolling (iOS, where a list that takes drags bounces)', () {
+    // The form's own list, not the title field's inner one.
+    final list = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+
+    double scrolled(WidgetTester tester) =>
+        tester.state<ScrollableState>(list).position.pixels;
+
+    /// Drags the list by its padding, above the title field.
+    Future<void> dragList(WidgetTester tester, double dy) => tester.dragFrom(
+      tester.getTopLeft(find.byType(ListView)) + const Offset(4, 4),
+      Offset(0, dy),
+    );
+
+    testWidgets('a form that fits does not move', (tester) async {
+      await pumpLoaded(tester, () {});
+
+      await dragList(tester, -200);
+      await tester.pump();
+
+      expect(scrolled(tester), 0);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('a form that does not fit scrolls', (tester) async {
+      tester.view.physicalSize = const Size(400, 140);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpLoaded(tester, () {});
+
+      await dragList(tester, -100);
+      await tester.pumpAndSettle();
+
+      expect(scrolled(tester), greaterThan(0));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 }

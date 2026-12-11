@@ -1,5 +1,7 @@
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_example/repository/domain/model/sample_dto.dart';
+import 'package:flutter_example/repository/domain/model/sample_invite_code_dto.dart';
+import 'package:flutter_example/repository/domain/model/sample_invite_code_parameter_dto.dart';
 import 'package:flutter_example/repository/domain/model/sample_invite_dto.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
@@ -118,5 +120,72 @@ class SampleRepository implements ISampleRepository {
       );
     }
     return Either.right(null);
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteCodeDto>>
+  generateSampleInviteCode({
+    required String userId,
+    required String userTag,
+  }) async {
+    Either<ApiFailure<SampleApiError>, ApiResult> response = await ApiService()
+        .post<SampleApiError>(
+          method: '/api/sample/invite/code',
+          body: {'userId': userId, 'userTag': userTag},
+          converter: SampleApiErrorConvertUsecase(),
+        );
+    if (response.isLeft) {
+      return Either.left(
+        response.left ??
+            ApiFailure.defaultFailure(unknownError: SampleApiError.unknown),
+      );
+    }
+    return Either.right(
+      SampleInviteCodeDto.fromJson(response.right?.data ?? {}),
+    );
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteCodeParameterDto>>
+  fetchSampleInviteCodeParameter({
+    required String userId,
+    required String code,
+  }) async {
+    Either<ApiFailure<SampleApiError>, ApiResult> response = await ApiService()
+        .post<SampleApiError>(
+          method: '/api/sample/invite/code/parameter',
+          body: {'userId': userId, 'code': code},
+          converter: SampleApiErrorConvertUsecase(),
+        );
+    if (response.isLeft) {
+      return Either.left(
+        response.left ??
+            ApiFailure.defaultFailure(unknownError: SampleApiError.unknown),
+      );
+    }
+    return Either.right(
+      SampleInviteCodeParameterDto.fromJson(response.right?.data ?? {}),
+    );
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteDto>>
+  fetchSampleInviteFrom({
+    required String userId,
+    required String fromTag,
+  }) async {
+    Either<ApiFailure<SampleApiError>, ApiResult> response = await ApiService()
+        .post<SampleApiError>(
+          method: '/api/sample/invite/from',
+          body: {'userId': userId, 'fromTag': fromTag},
+          converter: SampleApiErrorConvertUsecase(),
+        );
+    if (response.isLeft) {
+      return Either.left(
+        response.left ??
+            ApiFailure.defaultFailure(unknownError: SampleApiError.unknown),
+      );
+    }
+    return Either.right(SampleInviteDto.fromJson(response.right?.data ?? {}));
   }
 }

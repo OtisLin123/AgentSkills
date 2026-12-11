@@ -1,5 +1,6 @@
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_example/feature/sample_invite/domain/entities/sample_invite_entities.dart';
+import 'package:flutter_example/feature/sample_invite/domain/enum/sample_invite_status.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
@@ -29,6 +30,7 @@ class GetSampleInviteListUsecase {
           sampleId: dto.sampleId,
           title: dto.title,
           fromName: dto.fromName,
+          status: SampleInviteStatus.fromStr(dto.status),
         ),
     ]);
   }

@@ -6,6 +6,7 @@ class AppShellBloc extends Bloc<AppShellEvent, AppShellState> {
   AppShellBloc(super.initialState) {
     on<AppShellSetLocaleEvent>(_onSetLocaleEvent);
     on<AppShellSetUserIdEvent>(_onSetUserIdEvent);
+    on<AppShellSetUserTagEvent>(_onSetUserTagEvent);
   }
 
   Future<void> _onSetLocaleEvent(
@@ -20,5 +21,12 @@ class AppShellBloc extends Bloc<AppShellEvent, AppShellState> {
     Emitter<AppShellState> emit,
   ) async {
     emit(state.copyWith(userId: event.userId));
+  }
+
+  Future<void> _onSetUserTagEvent(
+    AppShellSetUserTagEvent event,
+    Emitter<AppShellState> emit,
+  ) async {
+    emit(state.copyWith(userTag: event.userTag));
   }
 }

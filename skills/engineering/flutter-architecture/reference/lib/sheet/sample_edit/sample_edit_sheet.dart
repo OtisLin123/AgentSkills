@@ -42,6 +42,11 @@ class SampleEditSheet extends StatefulWidget {
     required SampleEditController Function() create,
   }) async {
     var result = const SampleEditSheetResult.unchanged();
+    // Close the keyboard for good before the sheet rises. Left open, it
+    // closes under the rising sheet, and when the sheet goes the field
+    // behind gets focus back and the keyboard rises again mid-drag; both
+    // resize the screen while the sheet animates (R-SHEET-2).
+    FocusManager.instance.primaryFocus?.unfocus();
     await showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,

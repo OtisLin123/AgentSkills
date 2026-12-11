@@ -13,7 +13,7 @@ Run `/flutter-architecture` first (section 11: UseCase and repository, Errors). 
 
 ### 1. Error enum and converter
 
-One enum per service area (all endpoints of one service, such as everything friend-related), `<Name>ApiError`, with the codes those endpoints return plus `unknown`; a new endpoint in an existing service area reuses its enum and only adds values and keys (R-ERR-2). The converter implements `IApiErrorConvertUsecase<<Name>ApiError>` and does both directions of error handling: `convertFromErrorCode` turns the server code into the enum (used by `ApiService`), and `message` turns the enum into an i18n key (used by Controllers, R-I18N-3). Add each key it returns to every `assets/i18n/*.json`. Skip this step for a purely local source.
+One enum per service area (all endpoints of one service, such as everything friend-related), `<Name>ApiError`, with the codes those endpoints return plus `unknown`; a new endpoint in an existing service area reuses its enum and only adds values and keys (R-ERR-2). The converter implements `IApiErrorConvertUsecase<<Name>ApiError>` and does both directions of error handling: `convertFromErrorCode` turns the server code into the enum (used by `ApiService`), and `message` turns the enum into an i18n key (used by Controllers, R-I18N-3). Add each key it returns to every `assets/i18n/*.json`. A check the app makes itself that ends a flow like a server error (the code read is the user's own) is a value with no server code: `convertFromErrorCode` never returns it, `message` gives it a key, like `ownCode` (R-ERR-3). Skip this step for a purely local source.
 
 **Done when:** the enum and converter exist, and every key `message` returns is in the string tables.
 

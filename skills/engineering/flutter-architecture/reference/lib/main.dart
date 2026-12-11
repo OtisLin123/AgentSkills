@@ -40,7 +40,10 @@ class _AppWidgetState extends State<AppWidget> {
     super.initState();
     AppController.instance.init(
       appShellBloc: AppShellBloc(
-        AppShellState(locale: SupportsLocale().getSupportLocaleList().first),
+        AppShellState(
+          locale: SupportsLocale().getSupportLocaleList().first,
+          userTag: AppDependencies.useMock ? AppDependencies.mockUserTag : '',
+        ),
       ),
     );
   }

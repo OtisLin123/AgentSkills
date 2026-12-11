@@ -5,6 +5,7 @@ enum GoRouterPage {
   sampleEdit(name: 'sampleEdit', path: '/sample-edit/:sampleId'),
   sampleCounter(name: 'sampleCounter', path: '/sample-counter'),
   sampleInvite(name: 'sampleInvite', path: '/sample-invite'),
+  sampleInviteCode(name: 'sampleInviteCode', path: '/sample-invite-code'),
   setting(name: 'setting', path: '/setting');
 
   final String name;

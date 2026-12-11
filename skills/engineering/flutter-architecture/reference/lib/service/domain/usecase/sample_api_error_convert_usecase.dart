@@ -19,6 +19,10 @@ class SampleApiErrorConvertUsecase
         return SampleApiError.badRequest;
       case 4:
         return SampleApiError.notFound;
+      case 5:
+        return SampleApiError.codeNotFound;
+      case 6:
+        return SampleApiError.codeExpired;
       case 99:
         return SampleApiError.unexpected;
       default:
@@ -31,6 +35,13 @@ class SampleApiErrorConvertUsecase
     switch (error) {
       case SampleApiError.notFound:
         return 'sample_not_found';
+      case SampleApiError.codeNotFound:
+        return 'sample_invite_code_not_found';
+      case SampleApiError.codeExpired:
+        return 'sample_invite_code_expired';
+      // No server code maps to it: the reader raises it (R-ERR-3).
+      case SampleApiError.ownCode:
+        return 'sample_invite_code_own';
       case SampleApiError.unauthorized:
         return 'server_error';
       case SampleApiError.badRequest:

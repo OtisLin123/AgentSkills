@@ -50,6 +50,12 @@ class SampleEditView extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
+                // Scrolls only when the form does not fit. Without a physics
+                // of its own a vertical ListView always takes drags (and
+                // bounces on iOS) even when everything fits, which also keeps
+                // a sheet around it from being dragged down by its content
+                // (R-VIEW-8).
+                physics: const ScrollPhysics(),
                 padding: const EdgeInsets.all(16),
                 children: [
                   SampleEditTitleField(

@@ -7,8 +7,14 @@ import 'package:flutter_example/repository/sample_repository.dart';
 class AppDependencies {
   AppDependencies({required this.sampleRepository});
 
+  /// `--dart-define=USE_MOCK=true`: run on mock data.
+  static const useMock = bool.fromEnvironment('USE_MOCK');
+
+  /// A mock run has no sign-in; the app starts with this tag, so the user's
+  /// invite code has a tag to send.
+  static const mockUserTag = 'sample-user';
+
   factory AppDependencies.fromEnvironment() {
-    const useMock = bool.fromEnvironment('USE_MOCK');
     return AppDependencies(
       sampleRepository: useMock ? SampleMockRepository() : SampleRepository(),
     );

@@ -30,4 +30,14 @@ class AppController {
   void setUserId(String userId) {
     appShellBloc.add(AppShellSetUserIdEvent(userId: userId));
   }
+
+  /// The signed-in user's own tag, kept like [userId]: sign-in sets it, a
+  /// mock run starts with `AppDependencies.mockUserTag`, and only the Router
+  /// reads it, for a Page that needs it (Sample Invite Code, to make the
+  /// user's code and tell it apart).
+  String get userTag => appShellBloc.state.userTag;
+
+  void setUserTag(String userTag) {
+    appShellBloc.add(AppShellSetUserTagEvent(userTag: userTag));
+  }
 }

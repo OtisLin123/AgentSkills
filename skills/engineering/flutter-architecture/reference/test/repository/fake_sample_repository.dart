@@ -2,16 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_either/flutter_either.dart';
 import 'package:flutter_example/repository/domain/model/sample_dto.dart';
+import 'package:flutter_example/repository/domain/model/sample_invite_code_dto.dart';
+import 'package:flutter_example/repository/domain/model/sample_invite_code_parameter_dto.dart';
 import 'package:flutter_example/repository/domain/model/sample_invite_dto.dart';
 import 'package:flutter_example/repository/i_sample_repository.dart';
 import 'package:flutter_example/service/api_failure.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 
 /// Shared test double: answers Right from [items] and [invites], or Left when
-/// a failure is set. [holdList], [holdUpdate], [holdInviteList] and
-/// [holdManageInvite] keep a call in flight until the test completes them. Each call keeps the gate it saw when it started, so a test
-/// can hold several list calls on different gates and finish them in any
-/// order.
+/// a failure is set. [holdList], [holdUpdate], [holdInviteList],
+/// [holdManageInvite], [holdCode] and [holdCodeParameter] keep a call in
+/// flight until the test completes them. Each call keeps the gate it saw
+/// when it started, so a test can hold several list calls on different gates
+/// and finish them in any order.
 class FakeSampleRepository implements ISampleRepository {
   FakeSampleRepository({List<SampleDto>? items, List<SampleInviteDto>? invites})
     : items =
@@ -28,12 +31,14 @@ class FakeSampleRepository implements ISampleRepository {
               sampleId: '1',
               title: 'Join First',
               fromName: 'Alice',
+              status: 'PENDING',
             ),
             SampleInviteDto(
               id: 'invite-2',
               sampleId: '2',
               title: 'Join Second',
               fromName: 'Bob',
+              status: 'PENDING',
             ),
           ];
 
@@ -71,6 +76,43 @@ class FakeSampleRepository implements ISampleRepository {
 
   /// The `inviteId:manageType` of every `manageSampleInvite`, in call order.
   final List<String> manageInviteCalls = [];
+
+  /// The code the next `generateSampleInviteCode` makes.
+  String myCode = 'code-me';
+  SampleApiError? codeError;
+  Completer<void>? holdCode;
+
+  /// `userId userTag` of every `generateSampleInviteCode`, in call order.
+  final List<String> codeCalls = [];
+
+  /// Whose each invite code is. `code-me` is the tests' own tag, `me`.
+  final Map<String, String> codeTags = {
+    'code-alice': 'alice',
+    'code-bob': 'bob',
+    'code-carol': 'carol',
+    'code-me': 'me',
+  };
+  SampleApiError? codeParameterError;
+  Completer<void>? holdCodeParameter;
+
+  /// `userId code` of every `fetchSampleInviteCodeParameter`, in call order.
+  final List<String> codeParameterCalls = [];
+
+  /// Invites the user already accepted, by their sender's tag. A pending one
+  /// is found in [invites] by its sender's name as tag.
+  final Map<String, SampleInviteDto> acceptedInvites = {
+    'carol': SampleInviteDto(
+      id: 'invite-9',
+      sampleId: '2',
+      title: 'Join Second',
+      fromName: 'Carol',
+      status: 'ACCEPTED',
+    ),
+  };
+  SampleApiError? inviteFromError;
+
+  /// `userId fromTag` of every `fetchSampleInviteFrom`, in call order.
+  final List<String> inviteFromCalls = [];
 
   ApiFailure<SampleApiError> _failure(SampleApiError error) =>
       ApiFailure.defaultFailure(unknownError: error);
@@ -154,5 +196,54 @@ class FakeSampleRepository implements ISampleRepository {
     }
     invites.removeAt(index);
     return Either.right(null);
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteCodeDto>>
+  generateSampleInviteCode({
+    required String userId,
+    required String userTag,
+  }) async {
+    codeCalls.add('$userId $userTag');
+    // The code this call makes, even if the test changes [myCode] meanwhile.
+    final code = myCode;
+    final gate = holdCode;
+    if (gate != null) await gate.future;
+    final error = codeError;
+    if (error != null) return Either.left(_failure(error));
+    return Either.right(SampleInviteCodeDto(code: code));
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteCodeParameterDto>>
+  fetchSampleInviteCodeParameter({
+    required String userId,
+    required String code,
+  }) async {
+    codeParameterCalls.add('$userId $code');
+    final gate = holdCodeParameter;
+    if (gate != null) await gate.future;
+    final error = codeParameterError;
+    if (error != null) return Either.left(_failure(error));
+    final tag = codeTags[code];
+    if (tag == null) return Either.left(_failure(SampleApiError.codeNotFound));
+    return Either.right(SampleInviteCodeParameterDto(fromTag: tag));
+  }
+
+  @override
+  Future<Either<ApiFailure<SampleApiError>, SampleInviteDto>>
+  fetchSampleInviteFrom({
+    required String userId,
+    required String fromTag,
+  }) async {
+    inviteFromCalls.add('$userId $fromTag');
+    final error = inviteFromError;
+    if (error != null) return Either.left(_failure(error));
+    for (final invite in invites) {
+      if (invite.fromName.toLowerCase() == fromTag) return Either.right(invite);
+    }
+    final accepted = acceptedInvites[fromTag];
+    if (accepted != null) return Either.right(accepted);
+    return Either.left(_failure(SampleApiError.notFound));
   }
 }

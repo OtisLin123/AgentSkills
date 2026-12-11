@@ -36,6 +36,21 @@ class SampleInviteListController {
     bloc.add(SampleInviteListFetchEvent(userId: userId, onDone: completer));
   }
 
+  /// Called by the Page after a change the list did not make itself. The
+  /// list keeps what it shows meanwhile and shows the outcome through state;
+  /// the Page awaits the result only when it decides something from it.
+  Future<ActionResult> reload() async {
+    final completer = Completer<Either<SampleApiError, void>>();
+    bloc.add(SampleInviteListFetchEvent(userId: userId, onDone: completer));
+
+    final result = await completer.future;
+
+    if (result.isLeft) {
+      return ActionResult.failure(errorKey(result.left));
+    }
+    return const ActionResult.success();
+  }
+
   Future<ActionResult> accept(String id) async {
     final completer = Completer<Either<SampleApiError, void>>();
     bloc.add(

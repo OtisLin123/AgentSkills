@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_example/app/app_dependencies.dart';
 import 'package:flutter_example/app/controller/app_controller.dart';
 import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_data.dart';
 import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_data.dart';
+import 'package:flutter_example/feature/sample_invite/domain/model/sample_invite_code_page_data.dart';
 import 'package:flutter_example/page/sample/sample_page.dart';
 import 'package:flutter_example/page/sample/sample_page_factory.dart';
 import 'package:flutter_example/page/sample_counter/sample_counter_page.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_example/page/sample_edit/sample_edit_page.dart';
 import 'package:flutter_example/page/sample_edit/sample_edit_page_factory.dart';
 import 'package:flutter_example/page/sample_invite/sample_invite_page.dart';
 import 'package:flutter_example/page/sample_invite/sample_invite_page_factory.dart';
+import 'package:flutter_example/page/sample_invite_code/sample_invite_code_page.dart';
+import 'package:flutter_example/page/sample_invite_code/sample_invite_code_page_factory.dart';
 import 'package:flutter_example/page/setting/setting_page.dart';
 import 'package:flutter_example/page/splash/splash_page.dart';
 import 'package:flutter_example/router/app_go_router.dart';
@@ -103,6 +106,28 @@ GoRouter createGoRouter({
           ),
         ),
       ),
+      // A full-screen modal over the TabBar: it slides up, has a close X
+      // instead of back, and no iOS swipe back.
+      GoRoute(
+        name: GoRouterPage.sampleInviteCode.name,
+        path: GoRouterPage.sampleInviteCode.path,
+        parentNavigatorKey: AppGoRouter.navigatorKey,
+        pageBuilder: (context, state) => MaterialPage(
+          key: state.pageKey,
+          fullscreenDialog: true,
+          child: SampleInviteCodePage(
+            // Login state lives in AppController; read here, passed down.
+            create: () => createSampleInviteCodePageController(
+              deps,
+              userId: AppController.instance.userId,
+              userTag: AppController.instance.userTag,
+            ),
+            pageData: SampleInviteCodePageData.fromJson(
+              state.extra as Map<String, dynamic>?,
+            ),
+          ),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppTabShell(navigationShell: navigationShell),
@@ -135,6 +160,9 @@ GoRouter createGoRouter({
                       deps,
                       userId: AppController.instance.userId,
                     ),
+                    // For the Sample Edit sheet it opens after a code.
+                    createEditSheet: () =>
+                        createSampleEditSheetController(deps),
                   ),
                 ),
               ),

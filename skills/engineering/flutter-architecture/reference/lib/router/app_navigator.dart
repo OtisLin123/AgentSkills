@@ -4,6 +4,8 @@ import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_dat
 import 'package:flutter_example/feature/sample/domain/model/sample_edit_page_result_data.dart';
 import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_data.dart';
 import 'package:flutter_example/feature/sample_counter/domain/model/sample_counter_page_result_data.dart';
+import 'package:flutter_example/feature/sample_invite/domain/model/sample_invite_code_page_data.dart';
+import 'package:flutter_example/feature/sample_invite/domain/model/sample_invite_code_page_result_data.dart';
 import 'package:flutter_example/router/app_go_router.dart';
 import 'package:flutter_example/router/go_router_page.dart';
 
@@ -81,5 +83,39 @@ abstract final class AppNavigator {
       params: SampleCounterPageData(holder: holder).toJson(),
     );
     return raw ?? holder.value ?? const SampleCounterPageResultData(value: 0);
+  }
+
+  /// Opens the user's invite code and the reader over the TabBar, as a
+  /// full-screen modal. Every way of leaving returns a result: the popped
+  /// value, else what the Page wrote into the holder, else `closed`.
+  static Future<SampleInviteCodePageResultData> openSampleInviteCode(
+    BuildContext context,
+  ) async {
+    final holder = ResultHolder<SampleInviteCodePageResultData>();
+    final raw = await AppGoRouter.instance.push<SampleInviteCodePageResultData>(
+      context: context,
+      page: GoRouterPage.sampleInviteCode,
+      params: SampleInviteCodePageData(holder: holder).toJson(),
+    );
+    return raw ?? holder.value ?? const SampleInviteCodePageResultData.closed();
+  }
+
+  /// Leaves Sample Invite Code with [result]. Opened by a cold deep link
+  /// there is nothing to pop, so it goes to the Invites tab instead.
+  static void closeSampleInviteCode(
+    BuildContext context,
+    SampleInviteCodePageResultData result,
+  ) {
+    if (AppGoRouter.instance.canPop(context)) {
+      AppGoRouter.instance.pop<SampleInviteCodePageResultData>(
+        context,
+        pageResult: result,
+      );
+    } else {
+      AppGoRouter.instance.navigate(
+        context: context,
+        page: GoRouterPage.sampleInvite,
+      );
+    }
   }
 }

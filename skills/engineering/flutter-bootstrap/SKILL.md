@@ -28,6 +28,7 @@ Collect only what still blocks the port:
 * `flutter_either` source (path, git, or hosted package the team already uses)
 * the top-level tabs (names, icons, initial tab), or none
 * the API base URLs per environment, if known (placeholders otherwise)
+* the design (a Figma file, for example): the palette, the type scale, and how it draws a confirm dialog, an error dialog, a toast or notice, Loading, and its buttons, as far as it shows them
 
 **Done when:** inputs are recorded.
 
@@ -55,7 +56,7 @@ Copy these from the reference app, replacing the package name `flutter_example` 
 | `lib/app/` | `AppDependencies` starts with no repositories; `/flutter-repository` adds them. `theme/color_style.dart` gets the app's palette (from the design or the team's existing app); keep `app_theme.dart`'s shape and adjust its widget styles to the design |
 | `lib/service/` | drop `sample_api_error.dart` and its converter; keep `ApiService`, `ApiFailure`, `ApiConfig` (base URLs as placeholders), the HTTP and generic error converters |
 | `lib/router/` | `GoRouterPage`: splash plus one entry per tab. `AppTabShell`'s `AppTab`: the app's tabs. `go_router_config.dart`: splash and one branch per tab. `AppNavigator`: `openXxx` for the first tab only. Keep `AppGoRouter` (its `popAllDialog` closes dialogs only, so Loading never closes a bottom sheet) and `RouteExitListener` unchanged, except doc comments that name sample code |
-| `lib/widget/` | nothing: Loading, confirm and error dialogs, the success notice (`AppNotice`) and the bottom action bar (`BottomActionBar`) are shared by every feature |
+| `lib/widget/` | keep every class, `show` signature and behaviour: Loading, confirm and error dialogs, the success notice (`AppNotice`) and the bottom action bar (`BottomActionBar`) are shared by every feature. Restyle each one the design draws to look as drawn; keep the reference look for the rest |
 | `lib/page/splash/` | navigates to the first tab |
 | `lib/page/setting/` | as the shape of each static tab Page: one `lib/page/<tab>/<tab>_page.dart` per tab, no factory |
 | `assets/i18n/en_US.json`, `zh_TW.json` | keep the shell keys (`splash`, `tab_<name>`, `server_error`, `retry`, `error_title`, `common_*` dialog buttons, and the `<tab>_title` of each tab Page); drop `sample_*` |
@@ -63,9 +64,9 @@ Copy these from the reference app, replacing the package name `flutter_example` 
 | `test/app/app_test.dart` | the app's tabs: splash leads to the first tab, and each tab opens its Page |
 | `test/router/app_go_router_test.dart` | nothing |
 
-Do not rename, merge or "improve" what you copy: the singleton `AppGoRouter.instance`, `'key'.tr(context)`, `ApiFailure`, the dialog helpers, `ResultHolder` and `ActionResult` are the shapes the other skills write against. Config values stay placeholders; never commit live secrets (R-SEC-1).
+Do not rename, merge or "improve" the structure of what you copy (its look follows the design): the singleton `AppGoRouter.instance`, `'key'.tr(context)`, `ApiFailure`, the dialog helpers, `ResultHolder` and `ActionResult` are the shapes the other skills write against. Config values stay placeholders; never commit live secrets (R-SEC-1).
 
-**Done when:** no `sample` name is left under `lib/` or `test/`, and every copied file analyzes.
+**Done when:** no `sample` name is left under `lib/` or `test/`, every copied file analyzes, and each shared widget either looks as the design draws it or is listed as not in the design.
 
 ### 5. Verify
 

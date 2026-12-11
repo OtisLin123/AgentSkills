@@ -19,6 +19,8 @@
 全部都照 /flutter-architecture 的範例 app 和規則手冊寫
 ```
 
+範例 app 和規則手冊只決定「怎麼開發」：架構、檔案放哪、誰負責什麼、流程怎麼串、怎麼測。畫面長什麼樣、寫什麼字，以專案的設計稿（例如 Figma）為準，連共用的確認框、錯誤框、按鈕也一樣。範例 app 的外觀只是暫時的樣子；設計稿上沒畫的地方才沿用，並且要列出來。
+
 ## 標準：flutter-architecture
 
 它不寫程式，只提供答案的樣子。
@@ -44,7 +46,7 @@
 
 | Skill | 什麼時候用 | 做出什麼 | 抄範例的哪裡 |
 |---|---|---|---|
-| [flutter-bootstrap](../flutter-bootstrap/SKILL.md) | 新 app，或專案缺 `lib/app`、`lib/service`、`lib/router`、`lib/page` | app 外殼：service、router（分頁、`AppNavigator`、`ResultHolder`）、i18n、共用彈窗、splash、測試工具。**只改套件名稱，不重新設計** | 整個 `reference/`，扣掉 sample |
+| [flutter-bootstrap](../flutter-bootstrap/SKILL.md) | 新 app，或專案缺 `lib/app`、`lib/service`、`lib/router`、`lib/page` | app 外殼：service、router（分頁、`AppNavigator`、`ResultHolder`）、i18n、共用彈窗、splash、測試工具。**結構照搬，只改套件名稱；色票和共用元件的樣式照設計稿改** | 整個 `reference/`，扣掉 sample |
 | [flutter-repository](../flutter-repository/SKILL.md) | 加一支 API 或資料來源 | DTO、`I…Repository`、mock、remote、這支 API 的錯誤 enum 和 converter，登記到 `AppDependencies`，再寫測試用的 fake | `lib/repository/`、`sample_api_error*` |
 | [flutter-usecase](../flutter-usecase/SKILL.md) | 加一個業務操作 | UseCase（DTO → entity，錯誤原樣往上傳）、entity、enum、Left/Right 測試 | `get_sample_usecase.dart` 和它的測試 |
 | [flutter-bloc](../flutter-bloc/SKILL.md) | 模組或 Page 需要 state | 事件（非同步的帶 `onDone` Completer）、單一 state class、handler、測試 | list / detail / edit / counter / page 的 `bloc/`，挑最像的 |

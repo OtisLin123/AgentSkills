@@ -12,7 +12,7 @@ npx skills update flutter-repository
 
 ## What it does
 
-`flutter-repository` adds a data **seam**: DTO, interface, mock, remote, plus the service area's error enum and converter (one per service area, shared by its endpoints), and the fake every later test uses. Everything above it sees only `Either`. It copies the reference app's sample API file for file. Mock vs remote is chosen once in `app_dependencies`, never with a flag on the remote.
+`flutter-repository` adds a data **seam**: DTO, interface, mock, remote, plus the service area's error enum and converter (one per service area, shared by its endpoints, plus any error the app raises itself, which no server code maps to), and the fake every later test uses. Everything above it sees only `Either`. It copies the reference app's sample API file for file. Mock vs remote is chosen once in `app_dependencies`, never with a flag on the remote.
 
 ## When to reach for it
 

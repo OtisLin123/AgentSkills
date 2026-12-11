@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_example/app/domain/core/action_result.dart';
 import 'package:flutter_example/app/domain/core/load_status.dart';
 import 'package:flutter_example/feature/sample_invite/domain/entities/sample_invite_entities.dart';
+import 'package:flutter_example/feature/sample_invite/domain/enum/sample_invite_status.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_invite_list_usecase.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/manage_sample_invite_usecase.dart';
 import 'package:flutter_example/feature/sample_invite/presentation/sample_invite_list/bloc/sample_invite_list_bloc.dart';
@@ -75,6 +76,7 @@ SampleInviteListState loaded() => SampleInviteListState(
       sampleId: '7',
       title: 'Join Seven',
       fromName: 'Alice',
+      status: SampleInviteStatus.pending,
     ),
   ],
 );

@@ -13,3 +13,9 @@ class AppShellSetUserIdEvent extends AppShellEvent {
 
   final String userId;
 }
+
+class AppShellSetUserTagEvent extends AppShellEvent {
+  AppShellSetUserTagEvent({required this.userTag});
+
+  final String userTag;
+}

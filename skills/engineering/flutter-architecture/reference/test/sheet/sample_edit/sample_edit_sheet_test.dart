@@ -106,6 +106,23 @@ void main() {
     expect(AppGoRouter.navigatorKey.currentState!.canPop(), isTrue);
   });
 
+  testWidgets('opened while typing: the keyboard closes before the sheet '
+      'rises and does not come back when it closes', (tester) async {
+    await bootApp(tester);
+    await tester.showKeyboard(find.byKey(const Key('sample-search-field')));
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byKey(const Key('sample-item-edit-1')));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'closed first');
+    await tester.pumpAndSettle();
+    expect(find.byType(SampleEditSheet), findsOneWidget);
+
+    await dragDown(tester);
+    expect(find.byType(SampleEditSheet), findsNothing);
+    expect(tester.testTextInput.isVisible, isFalse, reason: 'not restored');
+  });
+
   testWidgets('a load failure shows the reason and Retry; Retry loads it', (
     tester,
   ) async {

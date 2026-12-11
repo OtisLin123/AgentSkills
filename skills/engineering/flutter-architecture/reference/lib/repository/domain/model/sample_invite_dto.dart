@@ -4,11 +4,15 @@ class SampleInviteDto {
   final String title;
   final String fromName;
 
+  /// The wire value of the invite's status (`PENDING`, `ACCEPTED`).
+  final String status;
+
   SampleInviteDto({
     required this.id,
     required this.sampleId,
     required this.title,
     required this.fromName,
+    required this.status,
   });
 
   factory SampleInviteDto.fromJson(Map<String, dynamic> json) =>
@@ -17,6 +21,7 @@ class SampleInviteDto {
         sampleId: json['sampleId'] as String? ?? '',
         title: json['title'] as String? ?? '',
         fromName: json['fromName'] as String? ?? '',
+        status: json['status'] as String? ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -24,5 +29,6 @@ class SampleInviteDto {
     'sampleId': sampleId,
     'title': title,
     'fromName': fromName,
+    'status': status,
   };
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_example/feature/sample_invite/domain/enum/sample_invite_status.dart';
 import 'package:flutter_example/feature/sample_invite/domain/usecase/get_sample_invite_list_usecase.dart';
 import 'package:flutter_example/service/domain/enum/sample_api_error.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ void main() {
     expect(items.map((e) => e.title), ['Join First', 'Join Second']);
     expect(items.first.sampleId, '1');
     expect(items.first.fromName, 'Alice');
+    expect(items.first.status, SampleInviteStatus.pending);
   });
 
   test('Right: passes the userId to the repository', () async {
