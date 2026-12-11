@@ -66,9 +66,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('failed shows the converter message and retry calls retry()', (
-    tester,
-  ) async {
+  testWidgets('failed shows the fixed heading, then the converter message; '
+      'retry calls retry()', (tester) async {
     final controller = FakeSampleListController(
       SampleListState(
         loadStatus: LoadStatus.failed,
@@ -77,9 +76,17 @@ void main() {
     );
     await pumpView(tester, controller);
 
+    expect(find.text('Failed to load'), findsOneWidget);
     expect(
       find.text('Something went wrong. Please try again.'),
       findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.text('Failed to load')).dy,
+      lessThan(
+        tester.getTopLeft(find.text('Something went wrong. Please try again.')).dy,
+      ),
+      reason: 'the heading comes first',
     );
     await tester.tap(find.text('Retry'));
     expect(controller.retryCalls, 1);

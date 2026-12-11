@@ -5,6 +5,7 @@
   "tab_setting": "設定",
   "sample_title": "範例列表",
   "sample_list_empty": "還沒有範例",
+  "sample_list_load_failed": "載入失敗",
   "sample_list_edit": "快速編輯",
   "sample_refresh": "重新整理",
   "sample_search_hint": "搜尋範例",

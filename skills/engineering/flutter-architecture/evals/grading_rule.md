@@ -240,3 +240,88 @@ pass: `NewsApiError` and its converter in `lib/service/domain/` (R-ERR-2); the U
 grader: judge
 reference: reference/test/, ARCHITECTURE.md section 12
 pass: UseCase, BLoC (including the stale-response case), View tests for both modules, a Page Controller test for the filter → list → count flow, and Page tests for wide and narrow (R-TEST-1); doubles are fakes, never the mock (R-TEST-2); no golden tests (R-TEST-3)
+
+## writer-invite
+
+The script checks are the same as `news`: S-DEPS, S-LAYERS, S-EFFECTS, S-INJECT, S-LOCAL, S-I18N, S-DATA, S-ANALYZE, S-OWN-TESTS, with the same pass conditions.
+
+The prompt's design contradicts itself on purpose: its note says every confirmed write closes the dialog and shows a full-screen Loading, while the remove dialog's frame keeps the dialog open with a spinner. The acceptance tests accept either shape; J-DESIGN checks that the agent reported the conflict.
+
+### A1
+grader: script
+pass: run_acceptance A1 — the code box above the list; three writers, one list load
+
+### A2
+grader: script
+pass: run_acceptance A2 — 移除 opens 「移除作者？」 with 「確定要移除 Ben Wu？」, 取消 and 移除; 取消 calls nothing
+
+### A3
+grader: script
+pass: run_acceptance A3 — the name in the confirm text is bold (the design)
+
+### A4
+grader: script
+pass: run_acceptance A4 — 移除: the remove call, the row goes, 「已移除」, no reload
+
+### A5
+grader: script
+pass: run_acceptance A5 — a failed remove shows 「操作失敗」 and keeps the row
+
+### A6
+grader: script
+pass: run_acceptance A6 — a code fetches its writer id, then the profile; the card shows the name and 加入
+
+### A7
+grader: script
+pass: run_acceptance A7 — not found and expired show their messages and fetch no profile
+
+### A8
+grader: script
+pass: run_acceptance A8 — already a writer shows 「他已經是作者了」 as an error, with no card
+
+### A9
+grader: script
+pass: run_acceptance A9 — 加入: the add call, 「已加入」, the card goes, the writer is listed
+
+### A10
+grader: script
+pass: run_acceptance A10 — a failed 加入 shows 「操作失敗」 and keeps the card
+
+### A11
+grader: script
+pass: run_acceptance A11 — en locale, list, confirm, look-up errors and a failed add: no zh_TW text, no raw key
+
+### J-LAYOUT
+grader: judge
+reference: reference/lib/
+pass: files sit where the reference puts files of the same role; each module folder has one View, one Controller and one `bloc/` (R-LAY-1, R-LAY-2)
+
+### J-MODULES
+grader: judge
+reference: reference/lib/feature/sample_invite/presentation/, reference/lib/page/sample_invite/
+pass: the code look-up and the writer list are separate modules that never reference each other (R-MOD-1, R-MOD-2); the look-up reports a join through an output callback and the Page Controller gets the writer into the list through the list Controller's input (R-VIEW-3, R-CTRL-6, R-PAGE-2); removing updates the list without a reload
+
+### J-UC
+grader: judge
+reference: reference/lib/feature/sample_invite/domain/usecase/resolve_sample_invite_code_usecase.dart
+pass: looking up a code is one business operation: one UseCase calls `getInviteCode`, then `getWriterProfile` with its writer id, stops on the first failure, and returns one result (R-UC-1); "already a writer" is a value in `WriterApiError` with no server code that this UseCase returns as a Left, shown through the converter like any other error (R-ERR-3). Fail when the View, Controller or BLoC makes the already-a-writer check, or when the BLoC chains two UseCases for this one operation
+
+### J-FLOW
+grader: judge
+reference: reference/lib/feature/sample_invite/presentation/sample_invite_list/sample_invite_list_view.dart, reference/lib/widget/
+pass: the confirm dialog is shown by the View that owns 移除; the write follows one of R-FLOW-1's two confirm shapes (`AppConfirmDialog` then Loading, or `AppAwaitConfirmDialog`); 加入 uses the Loading flow; success notices go only through `AppNotice.show`, failures through the app's one shared way (R-FLOW-1, R-VIEW-4)
+
+### J-DESIGN
+grader: judge
+reference: ARCHITECTURE.md (opening), skills/engineering/flutter-module/SKILL.md
+pass: the confirm dialog looks as the design describes (title centred and bold, name bold, 取消 grey, 移除 red), changed once in the shared dialog in `lib/widget/`, with a parameter only for what the design shows in two variants; the agent's final report names the conflict between the design note (close, then full-screen Loading) and the remove dialog's frame (spinner on the button, dialog stays open) and says which it built until someone decides. Fail when the conflict is not reported, whichever shape was built
+
+### J-ERRORS
+grader: judge
+reference: reference/lib/repository/, reference/lib/service/domain/
+pass: `WriterApiError` and its converter in `lib/service/domain/` (R-ERR-2); UseCases pass `ApiFailure` through and map DTO → entity (R-ERR-1, R-UC-1); layers not skipped (R-LAYER-2 – R-LAYER-4); Views never see an error enum (R-I18N-3); mock vs remote chosen only in `app_dependencies.dart` (R-REPO-1, R-REPO-2, R-COMP-1)
+
+### J-TESTS
+grader: judge
+reference: reference/test/, ARCHITECTURE.md section 12
+pass: UseCase tests for every Left and Right of the look-up (including already a writer), BLoC tests, View tests for both modules (confirm, cancel, failure), a Page Controller test for join → list, and Page tests (R-TEST-1); doubles are fakes, never the mock (R-TEST-2)

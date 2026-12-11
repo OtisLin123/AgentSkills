@@ -294,3 +294,39 @@ Skills: page, module, bloc, usecase, repository and code-review skills and their
 Review of the write-back, settled with the user: rules hold core architecture (who owns what, where it lives), not flow design. Whether to stop the camera after a code resolves, toast or dialog for a scan error, and how a failed code is retried are flow decisions per product; the reference shows one choice in code, and no rule prescribes it. The same review found the pilot's confirm dialogs still looked like the reference app's, not the Figma design: the skills said "copy the reference" and only bootstrap mentioned the design, for the palette. Settled: the skills say how to build, the design says what is built. ARCHITECTURE.md and `/flutter-architecture` say so; `/flutter-module`, `/flutter-page` and `/flutter-bootstrap` build layout, text and the look of shared widgets from the design, keeping the reference look only where the design shows nothing, and saying so; `/flutter-code-review` gains a design step whose mismatches carry no rule ID.
 
 Design, settled with the user: the skills say how to build, the design says what is built, so every skill builds a screen's look from the design and lists what the design does not show. The pilot then showed a second gap: a design note said a confirmed write closes the dialog and shows a full-screen Loading, while one drawn frame kept the dialog open with a spinner on its button. The pilot had followed the note on one screen and the frame on another. The frame was a discarded variant, which only the user knew, so the skills now list such a conflict and ask instead of choosing (ARCHITECTURE.md's opening, flutter-architecture, module, page and code-review). No rule changed: R-FLOW-1 already lets the design choose between the two confirm shapes.
+
+## iteration-9 — 2026-12-11
+
+model: claude-opus-5-5 · harness: claude-code (desktop), general-purpose subagent per case, in parallel
+total: 88/88
+
+| case | pass | failed checks |
+| --- | --- | --- |
+| news | 34/34 | — |
+| news-filter | 27/27 | — |
+| writer-invite | 27/27 | — (first run) |
+
+notes: the first run after the friends pilot's three rounds. The fixture shell gained the shared widgets the reference shell now has (`AppNotice`, `BottomActionBar`, `AppAwaitConfirmDialog`) and `common_close`, so an agent no longer has to add them. The two old cases still pass every check.
+
+New case `writer-invite`, chosen with the user to cover what the pilot added: a confirmed remove, a code look-up that is one UseCase over two APIs, an error the app raises itself (already a writer), a design the screens follow, and a design that contradicts itself (its note says a confirmed write closes the dialog and shows a full-screen Loading; the remove dialog's frame keeps it open with a spinner). Its acceptance tests accept either shape. They were validated on the agent's own result rather than a separate solution: five mutants of it, each caught by the test meant for it.
+
+The writer-invite agent built one look-up UseCase with the already-a-writer Left, restyled the shared confirm dialog once to the design, built the frame's shape, marked it provisional and put the conflict in its report as a question.
+
+Gaps the agents reported:
+1. "Ask, do not choose" has no fallback when nobody can be asked (here, an unattended run that must pass its tests); the agent built one shape, marked it provisional and reported it.
+2. A failed search keeps the previous result on screen (R-BLOC-3 says a failure emits only its status); the agent cleared the old card.
+3. After a write in one module, whether a sibling module on the same Page reloads or is patched locally is not stated; the agent reloaded the list after 加入.
+4. No reference Page saves, stays, and leaves through its own Done (news); the agent combined the edit Page and the sheet.
+5. A fixed failure heading (載入失敗) with the converter's reason (R-CTRL-5, R-I18N-3) is still not shown anywhere (news, news-filter; first reported in iteration-7).
+6. R-VIEW-8 does not say which lists must not scroll while they fit.
+7. A Page Controller that awaits a module's query may be disposed before it returns (news-filter added a `_disposed` flag).
+8. `AlertDialog` does not centre its title with `TextAlign.center` alone.
+
+Decisions on iteration-9's gaps (user, 2026-12-11):
+- 1: when nobody can be asked, build one version, mark it provisional in a comment, and put the question in the hand-off (ARCHITECTURE.md's opening, flutter-architecture, module, page, code-review, docs).
+- 2, 3: flow decisions; no rule.
+- 4: no new example Page. What follows a save is the design's choice at the time, so the rule states the one shape every choice shares: holder first, then the choice; a later Done closes with `holder.value ?? declared back value` (R-NAV-5, flutter-page).
+- 5: the reference list shows a fixed heading key above the converter's reason; R-CTRL-5 says so. 210 reference tests pass.
+- 6: which lists must not scroll is known only from the design; R-VIEW-8 unchanged.
+- 7: left until an example needs it.
+- 8: a Flutter detail, not architecture; not added.

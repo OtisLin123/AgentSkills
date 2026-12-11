@@ -29,10 +29,16 @@ class SampleListView extends StatelessWidget {
       bloc: controller.bloc,
       builder: (context, state) {
         if (state.loadStatus == LoadStatus.failed) {
+          // A fixed heading the View owns (the design's own words), then
+          // the reason, which comes from the converter (R-CTRL-5).
           return Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Text(
+                  'sample_list_load_failed'.tr(context),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 Text(controller.errorKey(state.error).tr(context)),
                 TextButton(
                   onPressed: controller.retry,

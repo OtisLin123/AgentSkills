@@ -55,7 +55,7 @@ If the diff touches auth, config, or storage, apply R-SEC-1 – R-SEC-3.
 
 ### 5. Design
 
-If the user gives the design (a Figma frame, a screenshot), compare each changed screen, sheet and dialog with it: layout, text, colours, and the look of buttons and dialogs, shared ones in `lib/widget/` included. The rulebook does not prescribe appearance, so a mismatch has no rule ID. Something the design does not show is a gap to report, not a failure. Where the design's notes and its frames disagree, report the conflict as a question; do not mark the code wrong against either.
+If the user gives the design (a Figma frame, a screenshot), compare each changed screen, sheet and dialog with it: layout, text, colours, and the look of buttons and dialogs, shared ones in `lib/widget/` included. The rulebook does not prescribe appearance, so a mismatch has no rule ID. Something the design does not show is a gap to report, not a failure. Where the design's notes and its frames disagree, report the conflict as a question; do not mark the code wrong against either. Code marked provisional for such a conflict is fine as long as the question reaches the user.
 
 **Done when:** each changed screen is marked matches, differs (what), or not in the design; or the step is N/A because no design was given.
 

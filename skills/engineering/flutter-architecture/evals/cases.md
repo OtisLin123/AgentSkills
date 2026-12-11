@@ -133,3 +133,90 @@ abstract class INewsRepository {
 | 載入失敗 | 文字「載入失敗」、按鈕文字「重試」 |
 
 ---
+
+## writer-invite
+
+fixture: evals/fixtures/shell
+allowed_skills: flutter-architecture, flutter-repository, flutter-usecase, flutter-bloc, flutter-module, flutter-page, flutter-code-review
+related: flutter-repository, flutter-usecase, flutter-bloc, flutter-module, flutter-page, flutter-code-review
+
+prompt:
+在現有的 App 骨架上，把「新聞」分頁（`/news`）做成「專欄作者」管理畫面。照技能鏈完成（repository → usecase → bloc → module → page → code-review），最後 `flutter analyze` 和 `flutter test` 都要通過。
+
+## 畫面需求
+
+News 分頁有兩塊，由上到下：
+
+- **邀請碼**：輸入框和「查詢」按鈕，用來找到要加入的作者。
+- **作者列表**：目前的專欄作者，每一列有名字和「移除」按鈕。
+
+移除作者：
+
+- 按「移除」跳出確認彈窗：標題「移除作者？」，內文「確定要移除 {名字}？」，按鈕「取消」和「移除」。
+- 按「取消」什麼都不做。
+- 按「移除」後送出移除；成功時顯示成功提示「已移除」，那一列消失，列表不重新載入。
+- 失敗時顯示錯誤「操作失敗」，那一列留著。
+
+用邀請碼加入作者：
+
+- 輸入邀請碼後按「查詢」。查詢要先用邀請碼取得它屬於哪位作者，再取得那位作者的資料。
+- 找到而且還不是作者時，顯示一張結果卡，有他的名字和「加入」按鈕。
+- 找不到邀請碼時顯示「找不到這個邀請碼」；邀請碼過期時顯示「邀請碼已過期」；兩種情況都不必再取得作者資料。
+- 那個人已經是作者時，和上面兩種情況一樣當成錯誤顯示「他已經是作者了」，沒有結果卡。
+- 按「加入」不用確認，送出加入；成功時顯示成功提示「已加入」，結果卡消失，作者列表出現他。失敗時顯示錯誤「操作失敗」，結果卡留著。
+
+## 設計稿
+
+畫面的樣子以設計稿為準。設計稿裡和這一題有關的部分：
+
+- 確認彈窗：標題置中、粗體；內文裡作者的名字是粗體；「取消」是灰色，「移除」是紅色。
+- 成功提示：畫面下方的深色小方塊，這個 App 所有成功提示都長這樣。
+- 設計稿的註記：「所有寫入動作：按下確認後關閉彈窗，顯示全畫面 Loading，完成後顯示成功提示。」
+- 「移除作者」彈窗的畫面：按下「移除」後，「移除」按鈕變成轉圈，「取消」變灰不能按，彈窗一直開著直到完成才關閉。
+
+## 對外介面（必須照這個寫，驗收測試會用）
+
+Repository（`lib/repository/i_writer_repository.dart`）：
+
+```dart
+abstract class IWriterRepository {
+  Future<Either<ApiFailure<WriterApiError>, List<WriterDto>>> getWriterList();
+  Future<Either<ApiFailure<WriterApiError>, void>> removeWriter(String writerId);
+
+  /// 邀請碼屬於哪位作者。找不到：codeNotFound；過期：codeExpired。
+  Future<Either<ApiFailure<WriterApiError>, InviteCodeDto>> getInviteCode(
+    String code,
+  );
+
+  /// 一個人的資料，以及他是否已經是作者。
+  Future<Either<ApiFailure<WriterApiError>, WriterProfileDto>> getWriterProfile(
+    String writerId,
+  );
+
+  Future<Either<ApiFailure<WriterApiError>, void>> addWriter(String writerId);
+}
+```
+
+- `WriterDto`（`lib/repository/domain/model/writer_dto.dart`）：`WriterDto({required String id, required String name})`。
+- `InviteCodeDto`（`lib/repository/domain/model/invite_code_dto.dart`）：`InviteCodeDto({required String code, required String writerId})`。
+- `WriterProfileDto`（`lib/repository/domain/model/writer_profile_dto.dart`）：`WriterProfileDto({required String id, required String name, required bool isWriter})`。
+- 三個 DTO 都要有 `fromJson` / `toJson`。
+- `WriterApiError`（`lib/service/domain/enum/writer_api_error.dart`）至少有 `unknown`、`codeNotFound`、`codeExpired`。
+- `AppDependencies` 的建構子變成 `AppDependencies({required IWriterRepository writerRepository})`。
+- Mock repository 至少有三位作者，以及能查到「還不是作者」「已經是作者」「找不到」「過期」四種結果的邀請碼。
+
+文字：所有畫面文字都走 i18n（`'key'.tr(context)`），`assets/i18n/en_US.json` 和 `assets/i18n/zh_TW.json` 都要有。上面引號裡的文字是 **zh_TW** 的翻譯，英文翻譯自己決定。驗收測試會在 zh_TW 和 en 兩種語系下跑。
+
+畫面上的 Key：
+
+| 元件 | Key |
+|---|---|
+| 邀請碼輸入框 | `Key('writer-code-field')` |
+| 查詢按鈕 | `Key('writer-code-search')` |
+| 結果卡 | `Key('writer-code-result')` |
+| 結果卡的加入按鈕 | `Key('writer-code-join')` |
+| 作者列表整塊 | `Key('writer-list')` |
+| 列表項目 | `Key('writer-item-<id>')`，顯示名字 |
+| 列表項目的移除按鈕 | `Key('writer-remove-<id>')` |
+
+---
